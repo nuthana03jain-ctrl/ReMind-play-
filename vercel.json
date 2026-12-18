@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/remind.js": {
+      "includeFiles": "{server,remind/play}/**/*"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/remind" },
+    { "source": "/remind/play/:path*", "destination": "/api/remind" }
+  ]
+}

@@ -83,7 +83,7 @@ export function makeServer(db,origin){
     }
     try{
       const path=new URL(req.url,origin).pathname
-      if(req.method==='GET'&&path==='/'){
+      if(req.method==='GET'&&(path==='/'||path===root.slice(0,-1))){
         res.writeHead(302,{Location:root+new URL(req.url,origin).search})
         return res.end()
       }
@@ -92,7 +92,11 @@ export function makeServer(db,origin){
       const cookies=Object.fromEntries((req.headers.cookie||'').split('; ').map(x=>x.split('=')))
       const session=hash(cookies.remind||'')
       const admin=hash(cookies.organiser||'')
-      const authorised=admins.get(admin)>Date.now()
+      let authorised=admins.get(admin)>Date.now()
+      if(db.organiserSession&&cookies.organiser&&(file.startsWith('admin')||file.startsWith('api/admin/'))){
+        const saved=await db.organiserSession()
+        authorised=saved.digest===admin&&saved.expires>Date.now()
+      }
       const cookie=(key,value,ttl)=>res.appendHeader('Set-Cookie',key+'='+value+'; HttpOnly; SameSite=Lax; Path='+root+'; Max-Age='+ttl+(secure?'; Secure':''))
       if(req.method==='GET'){
         if(file==='admin' || file==='admin/'){
@@ -173,6 +177,7 @@ export function makeServer(db,origin){
         check(typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access))
         check(typeof body.password==='string'&&body.password.length>=12&&body.password.length<=72)
         check(await db.reset(body.access,body.password).catch(()=>false),400)
+        if(db.organiserSession)await db.organiserSession({expires:0})
         admins.clear()
         return json({ok:true})
       }
@@ -187,14 +192,21 @@ export function makeServer(db,origin){
         }
         for(const [k,v] of admins)if(v<=Date.now())admins.delete(k)
         const nonce=token()
-        admins.set(hash(nonce),Date.now()+3600000)
+        const expires=Date.now()+3600000
+        if(db.organiserSession)await db.organiserSession({digest:hash(nonce),expires})
+        else admins.set(hash(nonce),expires)
         cookie('organiser',nonce,3600)
         return json({ok:true})
       }
       if(op.startsWith('admin/')){
         check(authorised,401)
         const action=op.slice(6)
-        if(action==='logout'){admins.delete(admin);cookie('organiser','',0);return json({ok:true})}
+        if(action==='logout'){
+          if(db.organiserSession)await db.organiserSession({expires:0})
+          admins.delete(admin)
+          cookie('organiser','',0)
+          return json({ok:true})
+        }
         if(action==='report'){
           const data={...await report()}
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
