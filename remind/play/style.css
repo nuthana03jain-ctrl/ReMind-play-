@@ -343,3 +343,4 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
 .featured-video .watch-area{display:flex;flex-direction:column;align-items:center;gap:6px}
 .featured-video .watch-area small{margin:0;color:#67405a}
 @media(max-width:680px){.featured-video .watch-area{width:100%;flex-direction:row;justify-content:space-between}}
+.board .progress{width:100%;max-width:none;margin:16px auto}.board .progress .row{justify-content:space-between}.hero p{max-width:51%;margin-bottom:0}@media(max-width:650px){.hero p{max-width:100%}}

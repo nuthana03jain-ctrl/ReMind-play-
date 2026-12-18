@@ -103,7 +103,7 @@ function dashboard(){
   el('logout').onclick=run(async()=>{await admin('logout');location.replace('login')})
   if(!cohort){
     el('new').onsubmit=run(async e=>{
-      await admin('cohort',{name:'ReMind Play',starts:e.target.elements.starts.value})
+      await admin('cohort',{name:'ReMind',starts:e.target.elements.starts.value})
       await load()
     })
     return

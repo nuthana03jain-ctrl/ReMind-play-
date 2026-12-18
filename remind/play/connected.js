@@ -1,4 +1,4 @@
-import {mount} from './app.js?v=forgetting1'
+import {mount} from './app.js?v=remind-home'
 const main=document.querySelector('main')
 async function api(op,body={}){
   let response
@@ -30,7 +30,7 @@ async function begin(){
   }
 }
 function promptUser(message,label){
-  main.innerHTML='<section class="panel"><h1>ReMind Play</h1><p></p><div class="actions"><button class="primary"></button></div></section>'
+  main.innerHTML='<section class="panel"><h1>ReMind</h1><p></p><div class="actions"><button class="primary"></button></div></section>'
   main.querySelector('p').textContent=message
   const button=main.querySelector('button')
   button.textContent=label

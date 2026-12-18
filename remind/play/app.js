@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=forgetting1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=remind-home'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -225,7 +225,7 @@ function popup(title,body,confirm){
   dialog.onclose=()=>{if(dialog.returnValue==='yes')confirm?.()}
   dialog.showModal()
 }
-document.querySelector('#help').onclick=()=>popup('How to play',game?.instructions||'Choose a week and select Play on an available activity. Take your time. Choose your level before starting. Games open on the dates shown.')
+document.querySelector('#help').onclick=()=>popup(game?'How to play':'About ReMind',game?.instructions||'Choose a week to watch a lesson, try a game or open a worksheet. You can explore the activities at your own pace.')
 function exit(){
   if(busy)return
   if(!playing)return home()
@@ -293,9 +293,9 @@ function home(){
   const done=games.filter(g=>records[g.id]==='Completed').length
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero">${online?"":'<p class="small"><strong>Practice mode</strong> · Scores stay on this browser and won’t count toward the shared leaderboard.</p>'}<div class="eyebrow">Week ${week} of 6</div><h1>${lesson.title}</h1>
-  <p>Two videos, two games and a worksheet over five days.</p>
-  <div class="progress"><div class="row"><strong>Game progress</strong><span>${done} of 12 completed</span></div>${bar(done,12)}</div></section>
+  show(`<section class="hero"><div class="eyebrow">Week ${week} of 6</div>
+  <h1>${lesson.theme}</h1>
+  <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">
   <div class="section row"><h2>Weekly activities</h2></div>
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
@@ -309,6 +309,7 @@ function home(){
   <aside class="board" aria-label="Overall leaderboard">
     <h2>Overall leaderboard</h2>
     <p class="small">All six weeks · 1,200 points</p>
+    <div class="progress"><div class="row"><strong>Games completed</strong><span>${done} of 12</span></div>${bar(done,12)}</div>
     <div class="board-body" aria-live="polite">Loading standings…</div>
   </aside></div>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
