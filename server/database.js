@@ -49,7 +49,7 @@ export function supabase(env){
   }
   return {
     lesson(range){
-      return fetch(url+'/storage/v1/object/authenticated/remind-lessons/1.mp4',{
+      return fetch(url+'/storage/v1/object/authenticated/remind-lessons/1_preview.mp4',{
         headers:{apikey:key,...(range?{Range:range}:{})},redirect:'error'
       })
     },

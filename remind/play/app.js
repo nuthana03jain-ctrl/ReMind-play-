@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=lesson1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=forgetting1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -252,10 +252,16 @@ function lessonSource(i){
   if(week===1&&i===0)return online?'videos/week-1-1.mp4':''
   return lessons[week-1].videos[i]
 }
+function videoTitle(i){
+  return week===1&&i===0?'Why Do I Keep Forgetting?':'Video '+(i+1)
+}
 function videoCard(i){
   const video=lessonSource(i)
-  if(week===1&&i===0&&!online)return '<div class="day video-day"><article><h3>Video 1</h3><small>Participants only</small></article></div>'
-  const title='Video '+(i+1)
+  const title=videoTitle(i)
+  if(week===1&&i===0)return `<div class="day video-day"><article class="featured-video">
+    <div><h3>${title}</h3><p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p></div>
+    <div class="watch-area"><small>30 sec preview</small>${online?primary('Watch','watch:0'):'<small>Participants only</small>'}</div>
+  </article></div>`
   const action=!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
     ?primary('Watch video','watch:'+i)
     :`<a href="${video}">Watch video →</a>`
@@ -264,8 +270,8 @@ function videoCard(i){
 function watch(i){
   const src=lessonSource(i)
   if(!src)return
-  show(`<section class="panel lesson"><div class="eyebrow">Week ${week}</div><h1>Video ${i+1}</h1>
-    <video controls playsinline preload="metadata" aria-label="Week ${week} video ${i+1}"></video>
+  show(`<section class="panel lesson"><div class="eyebrow">Week ${week}</div><h1>${videoTitle(i)}</h1>
+    <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     <p role="status"></p>${button('Back to week','exit')}</section>`)
   const video=app.querySelector('video')
   video.onerror=()=>{app.querySelector('.lesson [role=status]').textContent='This lesson is unavailable. Please check with your organiser.'}

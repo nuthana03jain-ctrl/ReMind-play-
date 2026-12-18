@@ -336,3 +336,10 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
 
 .lesson video{display:block;width:100%;max-height:70vh;background:#171216;border-radius:14px}
 .video-day article button{margin:0 0 0 auto}
+
+.video-day .featured-video{background:#f4eaf1;color:var(--ink);justify-content:space-between;gap:12px;flex-wrap:wrap}
+.featured-video h3::before{display:none}
+.featured-video p{margin:6px 0 0;line-height:1.55}
+.featured-video .watch-area{display:flex;flex-direction:column;align-items:center;gap:6px}
+.featured-video .watch-area small{margin:0;color:#67405a}
+@media(max-width:680px){.featured-video .watch-area{width:100%;flex-direction:row;justify-content:space-between}}

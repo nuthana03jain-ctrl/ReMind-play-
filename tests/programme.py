@@ -15,7 +15,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
     for week in range(1,7):
         page.click(f'[data-action="week:{week}"]')
         assert not page.locator('.programme .day > span').count()
-        assert page.locator('.programme .video-day h3').all_text_contents()==['Video 1','Video 2']
+        assert page.locator('.programme .video-day h3').all_text_contents()==['Why Do I Keep Forgetting?' if week==1 else 'Video 1','Video 2']
         for offset in range(2):
             assert page.locator(f'.programme .day:nth-child({2+2*offset}) [data-action="open:{2*(week-1)+offset}"]').count()==1
         assert page.locator('.library article').count()==4
