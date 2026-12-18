@@ -386,3 +386,7 @@ body .password-wrap button.eye,.access .credentials .password-wrap button.eye,.a
 .admin #schedule-box #activity-picker{width:100%;max-width:100%;text-overflow:ellipsis}
 .admin #schedule-box #schedule form{margin:10px 0 0;padding:0;border:none}
 .admin #schedule-box #schedule form div{min-width:80px;color:var(--wine);font-weight:600}
+#schedule-result:empty{display:none}
+#schedule-result{margin:12px 0 0;padding:10px 14px;border-radius:12px;font-size:15px;font-weight:600;background:#f7efeb;color:var(--wine)}
+#schedule-result[data-state=success]{background:#e4eee5;color:#215340}
+#schedule-result[data-state=error]{background:#ffebe8;color:#902b30}

@@ -92,7 +92,7 @@ function dashboard(){
   cohort=data.cohorts[0]?.id
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
     ${cohort?`<section class="box"><div class="row"><h3>Overall leaderboard</h3><button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
-    <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div></details>
+    <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
     <details class="box reminders"><summary>WhatsApp reminders</summary>
       <label>Activity<select id="reminder-activity"></select></label>
       <label>Message<textarea rows="5" id="reminder-text" maxlength="1500"></textarea></label>
@@ -142,7 +142,15 @@ ${a.title} ${when}.
   const picker=el('activity-picker')
   picker.innerHTML=weeks.map(w=>`<optgroup label="Week ${w}">${activities.filter(a=>a.week===w).map(a=>
     `<option value="${esc(a.game)}">Week ${w} · Day ${a.day} · ${esc(a.title)}</option>`).join('')}</optgroup>`).join('')
+  function feedback(message,state){
+    const result=el('schedule-result')
+    result.dataset.state=state
+    result.textContent=message
+    if(message)result.scrollIntoView({block:'nearest'})
+  }
+  el('schedule').oninput=()=>feedback('Date changed. Tap Save date to apply it.','pending')
   picker.onchange=()=>{
+    feedback('','')
     const i=activities.findIndex(item=>item.game===picker.value)
     const a=activities[i]
     const open=a.resource?a.open:a.enabled&&a.date&&a.date<=date()
@@ -161,16 +169,29 @@ ${a.title} ${when}.
     const a=activities[f.dataset.index]
     const action=e.submitter?.value||'save'
     const day=action==='unlock'?date():action==='lock'?a.date:f.elements.release.value
-    if((action!=='lock'&&!day)||(action==='save'&&day<date()))throw Error('Choose today or a future date.')
-    await admin(a.resource?'resource':'assign',{cohort,game:a.game,release:day?day+'T00:00:00+05:30':null,enabled:action!=='lock'})
-    await load()
-    const current=el('activity-picker')
-    current.value=a.game
-    current.onchange()
-    el('schedule-box').open=true
-    const kind=!a.resource?'Game':a.day===5?'Worksheet':'Video'
-    status.textContent=kind+(action==='save'?' date saved':action==='lock'?' locked':a.ready===false?' awaiting upload':' unlocked')
-    el('schedule-box').scrollIntoView({block:'nearest'})
+    if(action==='save'&&(!day||day<date()))return feedback('Choose today or a future date.','error')
+    const enabled=action!=='lock'
+    feedback(action==='save'?'Saving date…':enabled?'Unlocking…':'Locking…','pending')
+    try{
+      await admin(a.resource?'resource':'assign',{cohort,game:a.game,release:day?day+'T00:00:00+05:30':null,enabled})
+      const fresh=await admin('report')
+      const saved=(a.resource?fresh.resources:fresh.assignments).find(item=>item.game===a.game&&(a.resource||item.cohort===cohort))
+      if(!saved||saved.enabled!==enabled||(enabled&&saved.date!==day))throw Error('Unconfirmed')
+      data=fresh
+      dashboard()
+      const current=el('activity-picker')
+      current.value=a.game
+      current.onchange()
+      el('schedule-box').open=true
+      const kind=!a.resource?'Game':a.day===5?'Worksheet':'Video'
+      const when=day&&new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+      const confirmation=action==='lock'?' locked.':action==='unlock'?' unlocked.':' date saved for '+when+'.'
+      const detail=!enabled?'':saved.ready===false?' Waiting for the video upload.':day>date()?' Opens at midnight IST.':' Open now.'
+      feedback('✓ '+kind+confirmation+detail,'success')
+    }catch{
+      status.textContent=''
+      feedback('Couldn’t confirm the change. Refresh to check the saved schedule.','error')
+    }
   })
   for(const id of ['search','week','game','completion'])el(id).oninput=render
   el('csv').onclick=download
