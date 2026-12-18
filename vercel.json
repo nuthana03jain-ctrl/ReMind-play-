@@ -1,13 +1,59 @@
 {
   "framework": null,
-  "outputDirectory": "public",
+  "outputDirectory": "dist",
   "functions": {
     "api/remind.js": {
       "includeFiles": "{server,remind/play}/**/*"
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/api/remind" },
-    { "source": "/remind/play/:path*", "destination": "/api/remind" }
+    {"source":"/remind/play/api/admin/:op","destination":"/api/remind?route=api/admin/:op"},
+    {
+      "source": "/remind/play/admin",
+      "destination": "/api/remind?route=admin"
+    },
+    {
+      "source": "/remind/play/admin/",
+      "destination": "/api/remind?route=admin/"
+    },
+    {
+      "source": "/remind/play/admin/:page",
+      "destination": "/api/remind?route=admin/:page"
+    },
+    {
+      "source": "/remind/play/api/:op",
+      "destination": "/api/remind?route=api/:op"
+    },
+    {
+      "source": "/remind/play/videos/:file",
+      "destination": "/api/remind?route=videos/:file"
+    }
+  ],
+  "buildCommand": "node scripts/vercel-build.js",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/remind/play/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/remind/play/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        }
+      ]
+    }
   ]
 }

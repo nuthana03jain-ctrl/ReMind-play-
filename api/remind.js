@@ -12,5 +12,15 @@ export default function handler(req,res){
     db.organiserSession=value=>db.resources('organiser-session-'+process.env.ADMIN_USER_ID,value)
     handle=makeServer(db,origin).listeners('request')[0]
   }
+  // Vercel can pass the internal function URL instead of the public path.
+  const url=new URL(req.url,'https://localhost')
+  if(url.pathname==='/api/remind'){
+    const route=url.searchParams.get('route')
+    if(!/^(admin(\/(login|dashboard)?)?|api\/(admin\/)?[a-zA-Z]+|videos\/week-1-1\.mp4)$/.test(route)){
+      res.writeHead(404)
+      return res.end()
+    }
+    req.url='/remind/play/'+route
+  }
   return handle(req,res)
 }
