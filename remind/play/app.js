@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms} from './catalogue.js'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -178,6 +178,10 @@ if(online){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDates(true)})
 }
 else if(!attempt)loadProgress()
+if(!attempt){
+  const requested=new URLSearchParams(window.location.search).get('week')
+  if(/^[1-6]$/.test(requested))week=Number(requested)
+}
 function track(type){
   const id=game.id
   if(type==='game_completed') records[id]='Completed'
@@ -217,7 +221,7 @@ document.querySelector('#help').onclick=()=>popup('How to play',game?.instructio
 function exit(){
   if(busy)return
   if(!playing)return home()
-  popup('Leave this activity?',online?'You can start fresh next time. Your progress in this game will reset.':'Your current round will be lost. You can start again anytime.',()=>{
+  popup('Leave this activity?',online?'You can start fresh next time. Game progress in this game will reset.':'Your current round will be lost. You can start again anytime.',()=>{
     clearTimeout(timer)
     if(online)api('abandon',{id:active}).catch(()=>{})
     track('game_abandoned')
@@ -235,6 +239,13 @@ function card(g,i){
   <div class="meta">${g.minutes} min <span>·</span> ${status}${when&&status!=='Completed'?' · From '+when:''}</div>
   ${released&&(!online||records[g.id]!=='Completed')?primary((status==='Completed'?'Play again':'Play')+' &nbsp; →','open:'+i):''}</article>`
 }
+function worksheet(){
+  const lesson=lessons[week-1]
+  show(`<section class="panel sheet"><div class="eyebrow">Week ${week} · Worksheet</div>
+    <h1>${lesson.title}</h1><p>Use paper and a pencil. Take your time.</p>
+    ${lesson.tasks.map((task,i)=>`<div class="exercise"><strong>${i+1}. ${task}</strong></div>`).join('')}
+    <div class="actions">${button('Back to week','exit')}${primary('Print or save PDF','printSheet')}</div></section>`)
+}
 function home(){
   retryAction=null
   confetti.replaceChildren()
@@ -242,12 +253,16 @@ function home(){
   game=null
   const done=games.filter(g=>records[g.id]==='Completed').length
   const start=(week-1)*2
-  show(`<section class="hero">${online?"":'<p class="small"><strong>Practice mode</strong> · Scores stay on this browser and won’t count toward the shared leaderboard.</p>'}<div class="eyebrow">Week ${online?profile.week:1} of 6</div><h1>Welcome to ReMind&nbsp;Play</h1>
-  <p>Little moments of play. A little time for your mind.</p>
-  <div class="progress"><div class="row"><strong>Your progress</strong><span>${done} of 12 completed</span></div>${bar(done,12)}</div></section>
+  const lesson=lessons[week-1]
+  show(`<section class="hero">${online?"":'<p class="small"><strong>Practice mode</strong> · Scores stay on this browser and won’t count toward the shared leaderboard.</p>'}<div class="eyebrow">Week ${week} of 6</div><h1>${lesson.title}</h1>
+  <p>Watch the lesson, play two games and try the worksheet.</p>
+  <div class="progress"><div class="row"><strong>Game progress</strong><span>${done} of 12 completed</span></div>${bar(done,12)}</div></section>
   <div class="section row"><h2>Weekly activities</h2>${button('Leaderboard','board','board-link')}</div>
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
+  <div class="day"><span>01</span><h3>Video lesson</h3>${lesson.video?`<a href="${lesson.video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
+  <div class="day"><span>02</span><h3>Games</h3></div>
   <section aria-label="Week ${week}" class="library">${card(games[start],start)}${card(games[start+1],start+1)}</section>
+  <div class="day"><span>03</span><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
 }
 function intro(i){
@@ -843,6 +858,7 @@ function answer(i){
   else solved()
 }
 const actions={
+  worksheet,printSheet:()=>window.print(),
   retry:()=>retryAction?.(),
   setup:()=>options.setup(),
   signout:()=>request('Signing out…',()=>api('logout'),()=>{sessionStorage.removeItem('remind-pending');location.reload()}),
@@ -856,7 +872,11 @@ const actions={
     feedback(state.details[target][3])
   },
   shop,grocery,verify:verifyBasket,review:()=>{state.retried=true;studyList()},
-  week:n=>{week=n;home();app.querySelector('[aria-pressed=true]').focus({preventScroll:true})},
+  week:n=>{week=n
+    const url=new URL(window.location.href)
+    url.searchParams.set('week',n)
+    if(url.protocol.startsWith('http'))history.replaceState(null,'',url)
+    home();app.querySelector('[aria-pressed=true]').focus({preventScroll:true})},
   board:leaderboard,
   refresh:()=>location.reload(),open:intro,exit,start:()=>start(),restart:()=>start(true),again:()=>intro(games.indexOf(game)),
   flip:reveal,hide:()=>frame('<p>One object has been removed.</p><div class="actions">'+primary('Show remaining objects','show')+'</div>'),

@@ -145,3 +145,31 @@ export function perfectScore(id,level){
 export function score100(id,level,raw){
   return Math.min(100,Math.round(100*raw/perfectScore(id,level)))
 }
+
+// Public weekly resources. Set video to the corresponding HTTPS lesson page.
+export const lessons = [
+  {title:'Remember the details',video:'',tasks:[
+    'Read these words twice, then cover them. Mango, lamp, key, scarf, river.',
+    'Draw a familiar room and label three things you usually keep there.',
+    'Without looking back, write down the five words. What helped you remember?']},
+  {title:'Organise and recall',video:'',tasks:[
+    'Group these groceries into pairs that make sense to you. Rice, milk, apples, oats, curd, pears.',
+    'Draw a grid with three rows and three columns. Put a star at the centre and a circle at the top left.',
+    'Cover your work. Draw the grid again and list the grocery pairs from memory.']},
+  {title:'Spot small changes',video:'',tasks:[
+    'Compare these lists. Tea, lime, rose, sun, cup. Tea, line, rose, son, cup. Write the words that changed.',
+    'Draw a house with two windows, a blue door and a tree. Draw it again with three small changes.',
+    'Circle each change. Which detail was hardest to spot?']},
+  {title:'Make connections',video:'',tasks:[
+    'What links a needle, a button and thread? Add a fourth related object.',
+    'Continue each pattern by two steps. 3, 6, 9, 12 … and circle, square, square, circle, square, square …',
+    'Write three clues that point to one everyday object. Put the answer on the back.']},
+  {title:'Words and pictures',video:'',tasks:[
+    'Unscramble these everyday words. PUC, KOOB, ELBAT.',
+    'Draw the three objects in a row. Cover your drawing.',
+    'Draw them again with the first and last objects swapped. Check against the first drawing.']},
+  {title:'Follow the clues',video:'',tasks:[
+    'Put these numbers in ascending order. 18, 7, 12, 4, 21, 9.',
+    'Find the three-digit code. The first digit is 2 + 3. The next is one less. The last is twice the second.',
+    'Write three clues for a code of your own. Ask someone to solve it or check it yourself.']}
+]

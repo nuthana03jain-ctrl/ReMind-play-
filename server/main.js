@@ -55,6 +55,10 @@ export function makeServer(db,origin){
     }
     try{
       const path=new URL(req.url,origin).pathname
+      if(req.method==='GET'&&path==='/'){
+        res.writeHead(302,{Location:root+new URL(req.url,origin).search})
+        return res.end()
+      }
       check(path.startsWith(root),404)
       const file=path.slice(root.length)
       const cookies=Object.fromEntries((req.headers.cookie||'').split('; ').map(x=>x.split('=')))
@@ -288,7 +292,7 @@ export function makeServer(db,origin){
 
 if(import.meta.main){
   const port=Number(process.env.PORT||3001)
-  const origin=process.env.APP_ORIGIN||'http://127.0.0.1:'+port
+  const origin=process.env.APP_ORIGIN||process.env.RENDER_EXTERNAL_URL||'http://127.0.0.1:'+port
   const local=process.env.LOCAL_TEST==='1'
   if(new URL(origin).origin!==origin||(!origin.startsWith('https://')&&origin!=='http://127.0.0.1:'+port))throw Error('Use HTTPS or the loopback test origin')
   let db

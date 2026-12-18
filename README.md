@@ -66,3 +66,11 @@ Pattern Detective draws three puzzles from a set of five for each level. An inco
 Word Shuffle uses 21 word clues. Picture Swap splits a photo into a 2×2, 3×3 or 4×4 puzzle. Number Rush uses a 3×3, 4×4 or 5×5 board. Players count up, count down and then select even numbers on shuffled boards. Hints and missed taps reset the streak without removing earned points. All three games have three rounds and contribute to the overall leaderboard. Replacement games use new IDs, so completions of retired activities do not count toward them.
 
 Run `python3 tests/final_weeks.py` for the five newest activities, including word clues, picture reconstruction, number sequences and both final codes. Build a self-contained offline preview with `python3 scripts/preview.py ReMind-Play.html` and test it with `python3 tests/final_weeks.py ReMind-Play.html`. Browser storage may be unavailable when opening downloaded files. Use the HTTP version for reliable local persistence.
+
+## Weekly programme
+
+GitHub Pages serves a practice copy. Open the site with `?week=3` to select week three. Use the same query on the participant server at `/remind/play/?week=3` for scored games. Link to this address from the corresponding video lesson. In remind/play/catalogue.js, set each lessons entry's video field to the trusted public HTTPS lesson URL. Keep private and expiring URLs out of Git. Worksheets are printable drafts. Only games contribute to the leaderboard.
+
+## Hosting the connected version
+
+The optional Render Blueprint in render.yaml runs one Node instance. Connect the main branch as a Blueprint and supply the three private settings from Supabase setup on Render. The free instance can sleep and organiser sessions reset on restart. Use the assigned Render URL for the programme and add its /remind/play/admin/login address to Supabase Auth redirect URLs. For a custom domain set APP_ORIGIN to the exact HTTPS origin, then update redirect URLs. Check migration 005, organiser access, game dates and a test player's score before sharing. Keep the Pages practice URL separate from scored sessions.

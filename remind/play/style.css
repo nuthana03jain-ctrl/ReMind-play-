@@ -296,3 +296,15 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
 .player-access input{background:white;color:var(--ink);border:1px solid #866976;border-radius:12px;padding:12px;width:100%;font:inherit}
 .player-access [role=alert]:empty{display:none}
 .player-access button[type=button]{background:transparent;border:none;text-decoration:underline;font-size:16px}
+.day{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.day span{color:var(--wine);background:#f9e7e3;border-radius:50%;padding:9px;font-weight:700}
+.day h3{margin:0 auto 0 0;font-size:1.25rem}
+.day small,.day a{color:var(--wine)}
+.library+.day{margin-top:22px}
+.sheet{text-align:left}
+.exercise{margin:1.4rem 0;padding-bottom:4rem;border-bottom:1px solid var(--line);break-inside:avoid}
+@media print{
+ body:has(.sheet) :is(header,footer,.actions){display:none}
+ main:has(.sheet),.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}
+ .exercise{padding-bottom:30mm}
+}
