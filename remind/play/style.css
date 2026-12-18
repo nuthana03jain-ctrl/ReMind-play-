@@ -348,9 +348,8 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
 /* Participant and organiser access */
 body:has(.access){background:#fcf6f1}
 body:has(.access)>:is(header,footer){display:none}
-main:has(.access){display:grid;align-content:center;min-height:100svh;width:min(940px,92%);padding:28px 0;margin:auto}
-.access{display:grid;grid-template-columns:45% 55%;overflow:hidden;border:1px solid #eadfd9;border-radius:28px;background:white;box-shadow:0 20px 60px #5423320d}
-.landscape{background:url(photos/lake.webp) center /cover;min-height:580px}
+main:has(.access){display:grid;align-content:center;min-height:100svh;width:min(520px,92%);padding:28px 0;margin:auto}
+.access{display:grid;grid-template-columns:100%;overflow:hidden;border:1px solid #eadfd9;border-radius:28px;background:white;box-shadow:0 20px 60px #5423320d}
 .credentials{padding:44px clamp(28px,5vw,62px);min-width:0;align-self:center;text-align:left}
 .credentials>img{display:block;margin:0 auto 28px}
 .roles{display:flex;background:#f7efeb;border-radius:30px;padding:5px;margin-bottom:28px}
@@ -369,7 +368,6 @@ main:has(.access){display:grid;align-content:center;min-height:100svh;width:min(
 @media(max-width:760px){
  main:has(.access){width:min(480px,94%);padding:12px 0}
  .access{grid-template-columns:100%;border-radius:20px}
- .landscape{min-height:0;height:clamp(72px,14vh,120px);background-position:center 52%}
  .credentials{padding:22px 6%}
  .credentials>img{width:155px;margin-bottom:18px}
  .roles{margin-bottom:20px}

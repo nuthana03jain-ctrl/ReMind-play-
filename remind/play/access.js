@@ -1,7 +1,6 @@
 export function access(organiser,form){
   const base=organiser?'../':'./'
   return `<div class="access">
-    <div class="landscape" aria-hidden="true"></div>
     <section class="credentials">
       <img src="${base}logo.svg" alt="ReMind" width="186">
       <div class="roles" role="navigation" aria-label="Choose your role">
