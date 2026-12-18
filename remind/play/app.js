@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=e7aa908'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=lesson1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -248,6 +248,30 @@ function card(g,i){
   <div class="meta">${g.minutes} min &nbsp; ${status}${when&&status!=='Completed'?' from '+when:''}</div>
   ${released&&records[g.id]!=='Completed'?primary('Play &nbsp; →','open:'+i):''}</article>`
 }
+function lessonSource(i){
+  if(week===1&&i===0)return online?'videos/week-1-1.mp4':''
+  return lessons[week-1].videos[i]
+}
+function videoCard(i){
+  const video=lessonSource(i)
+  if(week===1&&i===0&&!online)return '<div class="day video-day"><article><h3>Video 1</h3><small>Participants only</small></article></div>'
+  const title='Video '+(i+1)
+  const action=!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
+    ?primary('Watch video','watch:'+i)
+    :`<a href="${video}">Watch video →</a>`
+  return `<div class="day video-day"><article><h3>${title}</h3>${action}</article></div>`
+}
+function watch(i){
+  const src=lessonSource(i)
+  if(!src)return
+  show(`<section class="panel lesson"><div class="eyebrow">Week ${week}</div><h1>Video ${i+1}</h1>
+    <video controls playsinline preload="metadata" aria-label="Week ${week} video ${i+1}"></video>
+    <p role="status"></p>${button('Back to week','exit')}</section>`)
+  const video=app.querySelector('video')
+  video.onerror=()=>{app.querySelector('.lesson [role=status]').textContent='This lesson is unavailable. Please check with your organiser.'}
+  video.src=src
+  video.play().catch(()=>{})
+}
 function worksheet(){
   const lesson=lessons[week-1]
   show(`<section class="panel sheet"><div class="eyebrow">Week ${week} · Worksheet</div>
@@ -271,7 +295,7 @@ function home(){
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
   <section aria-label="Week ${week}" class="library programme">
     ${lesson.videos.map((video,i)=>`
-      <div class="day video-day"><article><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</article></div>
+      ${videoCard(i)}
       <div class="day game-day">${card(games[start+i],start+i)}</div>`).join('')}
     <div class="day"><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
   </section>
@@ -880,6 +904,7 @@ function answer(i){
   else solved()
 }
 const actions={
+  watch,
   worksheet,printSheet:()=>window.print(),
   retry:()=>retryAction?.(),
   setup:()=>options.setup(),

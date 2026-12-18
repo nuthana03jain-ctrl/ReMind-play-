@@ -1,5 +1,6 @@
 import {playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
+import {Readable} from 'node:stream'
 import {readFile} from 'node:fs/promises'
 import {createHash,randomBytes,randomInt,timingSafeEqual} from 'node:crypto'
 import {parseHTML} from 'linkedom'
@@ -74,6 +75,27 @@ export function makeServer(db,origin){
         if(file==='admin/dashboard'&&!authorised){
           res.writeHead(302,{Location:root+'admin/login'})
           return res.end()
+        }
+        if(file==='videos/week-1-1.mp4'){
+          check(cookies.remind,401)
+          check(await db.rpc('me',{session}),403)
+          check(db.lesson,404)
+          const range=req.headers.range
+          check(!range||/^bytes=(?:\d+-\d*|-\d+)$/.test(range),416)
+          const media=await db.lesson(range)
+          if(!media.ok){
+            await media.body?.cancel()
+            res.writeHead(media.status===416?416:404)
+            return res.end()
+          }
+          for(const name of ['content-range','content-length','accept-ranges']){
+            const value=media.headers.get(name)
+            if(value)res.setHeader(name,value)
+          }
+          res.writeHead(media.status,{'Content-Type':'video/mp4','Cross-Origin-Resource-Policy':'same-origin'})
+          const stream=Readable.fromWeb(media.body)
+          res.on('close',()=>stream.destroy())
+          return stream.on('error',()=>res.destroy()).pipe(res)
         }
         const isPage=['admin/dashboard','admin/login',''].includes(file)
         check(isPage||/^(app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|photos\/[a-zA-Z]+\.webp)$/.test(file),404)

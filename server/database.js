@@ -48,6 +48,11 @@ export function supabase(env){
     return res.json()
   }
   return {
+    lesson(range){
+      return fetch(url+'/storage/v1/object/authenticated/remind-lessons/1.mp4',{
+        headers:{apikey:key,...(range?{Range:range}:{})},redirect:'error'
+      })
+    },
     // UUID-based internal aliases keep participant email addresses out of the app.
     async registerPlayer(id,password){
       const user=await send('/auth/v1/admin/users',{
