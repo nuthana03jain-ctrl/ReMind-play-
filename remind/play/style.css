@@ -297,11 +297,11 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
 .player-access [role=alert]:empty{display:none}
 .player-access button[type=button]{background:transparent;border:none;text-decoration:underline;font-size:16px}
 .day{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.day span{color:var(--wine);background:#f9e7e3;border-radius:50%;padding:9px;font-weight:700}
+
 .day h3{margin:0 auto 0 0;font-size:1.25rem}
 .day small,.day a{color:var(--wine)}
 .library.programme{grid-template-columns:100%;gap:0}
-.programme .day>span{border-radius:12px;white-space:nowrap;font-size:14px;padding:8px 12px}
+
 .game-day article{flex:1;min-width:0}
 .game-day:nth-child(2) article{background:#fae6e3;--wine:#702443}
 @media(max-width:680px){.game-day article{flex-basis:100%}.programme .day{gap:9px}}
@@ -311,4 +311,11 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
  body:has(.sheet) :is(header,footer,.actions){display:none}
  main:has(.sheet),.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}
  .exercise{padding-bottom:30mm}
+}
+
+#back{padding:0;width:40px;height:40px;min-height:40px;flex:none;justify-content:center;font-size:24px}
+#back[hidden]{display:none}
+@media(max-width:480px){
+ nav:has(#back:not([hidden])){gap:6px}
+ nav:has(#back:not([hidden])) #brand i{display:none}
 }

@@ -14,7 +14,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
     assert page.inner_text('.weeks [aria-pressed=true]')=='Week 4'
     for week in range(1,7):
         page.click(f'[data-action="week:{week}"]')
-        assert page.locator('.programme .day > span').all_text_contents()==[f'Day {i}' for i in range(1,6)]
+        assert not page.locator('.programme .day > span').count()
         assert page.locator('.programme .day > h3').all_text_contents()==['Video 1','Video 2','Worksheet']
         for offset in range(2):
             assert page.locator(f'.programme .day:nth-child({2+2*offset}) [data-action="open:{2*(week-1)+offset}"]').count()==1
@@ -24,7 +24,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
         assert page.locator('.exercise').count()==3
         assert f'Week {week}' in page.inner_text('.sheet').title()
         assert page.pdf(format='A4').startswith(b'%PDF')
-        page.click('[data-action=exit]')
+        page.click('#back')
+        assert page.locator('#back').is_hidden()
     browser.close()
     server.shutdown()
     print('Six weeks and printable worksheets passed')

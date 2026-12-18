@@ -133,7 +133,7 @@ function renderBoard(){
   show(`<section class="panel board">${button('← Activities','exit')}
     <h1>Overall leaderboard</h1>
     <strong>All 6 weeks · ${games.length} games · 1,200 points</strong>
-    <p class="small">${online?'Each completed game counts once.':'Your best score from each game counts once.'} Faster combined time breaks ties.</p>
+    <p class="small">${online?'Each completed game counts once.':'Each completed game counts once.'} Faster combined time breaks ties.</p>
     <table aria-label="Overall standings"><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
     <tbody>${rows.map((r,i)=>{
       if(!i||compare(rows[i-1],r))rank=i+1
@@ -205,6 +205,7 @@ const primary=(label,action)=>button(label,action,'primary')
 const bar=(value,max)=>`<progress aria-label="Progress" value="${value}" max="${max}"></progress>`
 function show(html,keepPosition=false){
   app.innerHTML=html
+  if(!attempt)document.querySelector('#back').hidden=busy||!!app.querySelector('.programme')
   app.focus({preventScroll:true})
   if(!attempt&&!keepPosition)window.scrollTo(0,0)
 }
@@ -221,13 +222,14 @@ document.querySelector('#help').onclick=()=>popup('How to play',game?.instructio
 function exit(){
   if(busy)return
   if(!playing)return home()
-  popup('Leave this activity?',online?'You can start fresh next time. Game progress in this game will reset.':'Your current round will be lost. You can start again anytime.',()=>{
+  popup('Leave this activity?',online?'You can start fresh next time. Your progress in this game will reset.':'Your current round will be lost. You can start again anytime.',()=>{
     clearTimeout(timer)
     if(online)api('abandon',{id:active}).catch(()=>{})
     track('game_abandoned')
     home()
   })
 }
+if(!attempt)document.querySelector('#back').onclick=exit
 document.querySelector('#brand').onclick=e=>{e.preventDefault();exit()}
 function card(g,i){
   const released=!online||profile.available.includes(g.id)
@@ -236,8 +238,8 @@ function card(g,i){
     released?(online?'Open':'Available'):!date?'Locked':'Upcoming'
   const when=date?new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' IST':''
   return `<article><h3>${g.title}</h3><p>${g.description}</p>
-  <div class="meta">${g.minutes} min <span>·</span> ${status}${when&&status!=='Completed'?' · From '+when:''}</div>
-  ${released&&(!online||records[g.id]!=='Completed')?primary((status==='Completed'?'Play again':'Play')+' &nbsp; →','open:'+i):''}</article>`
+  <div class="meta">${g.minutes} min &nbsp; ${status}${when&&status!=='Completed'?' from '+when:''}</div>
+  ${released&&records[g.id]!=='Completed'?primary('Play &nbsp; →','open:'+i):''}</article>`
 }
 function worksheet(){
   const lesson=lessons[week-1]
@@ -261,14 +263,14 @@ function home(){
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
   <section aria-label="Week ${week}" class="library programme">
     ${lesson.videos.map((video,i)=>`
-      <div class="day"><span>Day ${1+i*2}</span><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
-      <div class="day game-day"><span>Day ${2+i*2}</span>${card(games[start+i],start+i)}</div>`).join('')}
-    <div class="day"><span>Day 5</span><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
+      <div class="day"><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
+      <div class="day game-day">${card(games[start+i],start+i)}</div>`).join('')}
+    <div class="day"><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
   </section>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
 }
 function intro(i){
-  if(online&&records[games[i].id]==='Completed')return home()
+  if(records[games[i].id]==='Completed')return home()
   game=games[i]
   if(online&&['memory-flip','whats-missing','picture-swap'].includes(game.id)){
     for(const item of objects){
@@ -318,6 +320,7 @@ function start(restart=false){
     if(!online){
       try{localStorage.setItem(nameKey,player)}catch{}
       loadProgress()
+      if(records[game.id]==='Completed')return home()
     }
   }
   if(online){
@@ -384,7 +387,7 @@ function confirmFinish(data){
   track('game_completed')
   show(`<section class="panel"><div class="eyebrow">${online?'Result saved':'Demo activity completed'}</div><h1>Wonderful work!</h1>
   <p>You took a little time for your mind today.</p><b>${game.title} · ${total} ${game.id==='mystery-room'?'clues collected':game.id==='memory-flip'?'pairs found':game.id==='spot-the-difference'?'differences found':'rounds played'}</b>
-  ${summary}<div class="actions">${online?primary('View leaderboard','board'):button('Leaderboard','board')+primary('Return to activities','exit')+button('Play again','again')}</div></section>`)
+  ${summary}<div class="actions">${online?primary('View leaderboard','board'):button('Leaderboard','board')+primary('Return to activities','exit')}</div></section>`)
 }
 function solved(){
   if(game.id!=='number-rush')recordSuccess(!state.retried)
@@ -880,7 +883,7 @@ const actions={
     if(url.protocol.startsWith('http'))history.replaceState(null,'',url)
     home();app.querySelector('[aria-pressed=true]').focus({preventScroll:true})},
   board:leaderboard,
-  refresh:()=>location.reload(),open:intro,exit,start:()=>start(),restart:()=>start(true),again:()=>intro(games.indexOf(game)),
+  refresh:()=>location.reload(),open:intro,exit,start:()=>start(),restart:()=>start(true),
   flip:reveal,hide:()=>frame('<p>One object has been removed.</p><div class="actions">'+primary('Show remaining objects','show')+'</div>'),
   show:recall,answer,
   study:()=>{state.retried=true;state.selected.clear();drawGrid(true)},recall:()=>drawGrid(false),
