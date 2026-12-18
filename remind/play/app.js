@@ -172,7 +172,7 @@ if(online){
       (force||new Date(Date.now()+19800000).toISOString().slice(0,10)!==profile.today)){
       api('me').then(next=>{
         if(busy||playing||!app.querySelector('.library'))return
-        if(next.today===profile.today&&JSON.stringify(next.dates)===JSON.stringify(profile.dates)&&JSON.stringify(next.records)===JSON.stringify(records))return
+        if(next.today===profile.today&&JSON.stringify(next.resources)===JSON.stringify(profile.resources)&&JSON.stringify(next.dates)===JSON.stringify(profile.dates)&&JSON.stringify(next.records)===JSON.stringify(records))return
         Object.assign(profile,next)
         records=profile.records
         week=profile.week
@@ -255,16 +255,24 @@ function lessonSource(i){
 function videoTitle(i){
   return week===1&&i===0?'Why Do I Keep Forgetting?':'Video '+(i+1)
 }
+function resourceLabel(day){
+  if(!online)return ''
+  const a=profile.resources?.find(slot=>slot.week===week&&slot.day===day)
+  if(a?.open)return ''
+  if(!a?.enabled)return '<small>Locked</small>'
+  if(a.date>profile.today)return '<small>Opens '+new Date(a.date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+'</small>'
+  return '<small>Coming soon</small>'
+}
 function videoCard(i){
   const video=lessonSource(i)
   const title=videoTitle(i)
   if(week===1&&i===0)return `<div class="day video-day"><article class="featured-video">
     <div><h3>${title}</h3><p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p></div>
-    <div class="watch-area"><small>30 sec preview</small>${online?primary('Watch','watch:0'):'<small>Participants only</small>'}</div>
+    <div class="watch-area"><small>30 sec preview</small>${online?resourceLabel(1)||primary('Watch','watch:0'):'<small>Participants only</small>'}</div>
   </article></div>`
-  const action=!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
+  const action=resourceLabel(1+i*2)||(!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
     ?primary('Watch video','watch:'+i)
-    :`<a href="${video}">Watch video →</a>`
+    :`<a href="${video}">Watch video →</a>`)
   return `<div class="day video-day"><article><h3>${title}</h3>${action}</article></div>`
 }
 function watch(i){
@@ -279,10 +287,14 @@ function watch(i){
   video.play().catch(()=>{})
 }
 function worksheet(){
+  if(online)return request('Opening worksheet…',()=>api('worksheet',{week}),data=>showWorksheet(data.tasks))
+  showWorksheet(lessons[week-1].tasks)
+}
+function showWorksheet(tasks){
   const lesson=lessons[week-1]
   show(`<section class="panel sheet"><div class="eyebrow">Week ${week} · Worksheet</div>
     <h1>${lesson.title}</h1><p>Use paper and a pencil. Take your time.</p>
-    ${lesson.tasks.map((task,i)=>`<div class="exercise"><strong>${i+1}. ${task}</strong></div>`).join('')}
+    ${tasks.map((task,i)=>`<div class="exercise"><strong>${i+1}. ${task}</strong></div>`).join('')}
     <div class="actions">${button('Back to week','exit')}${primary('Print or save PDF','printSheet')}</div></section>`)
 }
 function home(){
@@ -303,7 +315,7 @@ function home(){
     ${lesson.videos.map((video,i)=>`
       ${videoCard(i)}
       <div class="day game-day">${card(games[start+i],start+i)}</div>`).join('')}
-    <div class="day"><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
+    <div class="day"><h3>Worksheet</h3>${resourceLabel(5)||button('Open worksheet','worksheet')}</div>
   </section>
   </div>
   <aside class="board" aria-label="Overall leaderboard">

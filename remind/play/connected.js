@@ -1,4 +1,4 @@
-import {access} from './access.js'
+import {access,passwordEyes} from './access.js'
 import {mount} from './app.js?v=remind-home'
 const main=document.querySelector('main')
 async function api(op,body={}){
@@ -59,6 +59,7 @@ function playerForm(mode='playerLogin',name=''){
   const form=main.querySelector('form')
   form.elements.name.value=name
   form.querySelector('[type=button]').onclick=()=>setup?location.reload():playerForm(signIn?'register':'playerLogin',form.elements.name.value)
+  passwordEyes(form)
   form.onsubmit=async e=>{
     e.preventDefault()
     if(form.inert)return

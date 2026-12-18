@@ -1,4 +1,4 @@
-import {playDate,schedule,normaliseReport,standings} from './rules.js'
+import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
 import {readFile} from 'node:fs/promises'
@@ -6,7 +6,7 @@ import {createHash,randomBytes,randomInt,timingSafeEqual} from 'node:crypto'
 import {parseHTML} from 'linkedom'
 import {localDatabase,supabase} from './database.js'
 import {mount} from '../remind/play/app.js'
-import {games} from '../remind/play/catalogue.js'
+import {games,lessons} from '../remind/play/catalogue.js'
 
 const root='/remind/play/'
 const token=()=>randomBytes(32).toString('hex')
@@ -27,6 +27,23 @@ function verify(attempt,moves){
   catch{check(false,422)}
 }
 export function makeServer(db,origin){
+  async function resources(cohort){
+    const dates=await db.resources(cohort)
+    const today=dayIST(Date.now())
+    return lessons.flatMap((lesson,index)=>[1,3,5].map(day=>{
+      const week=index+1,game='resource-'+week+'-'+day
+      const title=day===5?'Worksheet · '+lesson.title:week===1&&day===1?'Why Do I Keep Forgetting?':'Video '+(day===1?1:2)
+      const ready=day===5||week===1&&day===1
+      const item=dates[game]??{enabled:ready,date:null}
+      return {game,week,day,title,ready,resource:true,enabled:item.enabled,date:item.date,
+        open:ready&&item.enabled&&(!item.date||item.date<=today)}
+    }))
+  }
+  async function participantResources(profile,report){
+    const matches=report.members.filter(m=>m.active&&m.name===profile.name)
+    check(matches.length===1,403)
+    return resources(matches[0].cohort)
+  }
   const secure=origin.startsWith('https://')
   const admins=new Map(),rates=new Map()
   // One recent run per session. Supabase still checks ownership and status on finish.
@@ -78,7 +95,10 @@ export function makeServer(db,origin){
         }
         if(file==='videos/week-1-1.mp4'){
           check(cookies.remind,401)
-          check(await db.rpc('me',{session}),403)
+          const member=await db.rpc('me',{session})
+          check(member,403)
+          const slots=await participantResources(member,await db.rpc('report',{}))
+          check(slots.find(a=>a.game==='resource-1-1')?.open,403)
           check(db.lesson,404)
           const range=req.headers.range
           check(!range||/^bytes=(?:\d+-\d*|-\d+)$/.test(range),416)
@@ -165,7 +185,23 @@ export function makeServer(db,origin){
         check(authorised,401)
         const action=op.slice(6)
         if(action==='logout'){admins.delete(admin);cookie('organiser','',0);return json({ok:true})}
-        if(action==='report')return json(await report())
+        if(action==='report'){
+          const data=await report()
+          data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
+          return json(data)
+        }
+        if(action==='resource'){
+          check(uuid(body.cohort)&&typeof body.enabled==='boolean'&&/^resource-[1-6]-[135]$/.test(body.game))
+          check((await report()).cohorts[0]?.id===body.cohort,403)
+          const date=playDate(body.release)
+          check(date||!body.enabled)
+          return serialAccess(body.cohort,async()=>{
+            const dates=await db.resources(body.cohort)
+            dates[body.game]={enabled:body.enabled,date}
+            await db.resources(body.cohort,dates)
+            return json({ok:true})
+          })
+        }
         if(action==='cohort'){
           check(/^\d{4}-\d{2}-\d{2}$/.test(body.starts))
           return json(await rpc(action,{name:clean(body.name,60),starts:body.starts}))
@@ -247,12 +283,19 @@ export function makeServer(db,origin){
       limit('api:'+session,180)
       if(op==='logout'){cookie('remind','',0);cookie('playerLogin','',0)}
       if(op==='me'){
-        const profile=await participant()
+        const [member,data]=await Promise.all([rpc('me',{session}),report()])
+        const profile=schedule(member,data)
         if(!profile.listed){
           await rpc('listing',{session,listed:true})
           profile.listed=true
         }
-        return json({...profile,needsPassword:!cookies.playerLogin})
+        const resources=await participantResources(profile,data)
+        return json({...profile,resources,needsPassword:!cookies.playerLogin})
+      }
+      if(op==='worksheet'){
+        const slots=await participantResources(await rpc('me',{session}),await report())
+        check(slots.some(a=>a.week===body.week&&a.day===5&&a.open),403)
+        return json({tasks:lessons[body.week-1].tasks})
       }
       if(op==='logout')return json(await rpc(op,{session}))
       if(op==='board'){

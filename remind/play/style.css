@@ -374,3 +374,11 @@ main:has(.access){display:grid;align-content:center;min-height:100svh;width:min(
  .roles a{font-size:14px}
  .access .credentials form.panel{gap:13px}
 }
+.password-wrap{display:block;position:relative;width:100%;min-width:0}
+body .password-wrap input:not([type=checkbox]),.access .credentials .password-wrap input:not([type=checkbox]),.admin .password-wrap input:not([type=checkbox]){padding-right:50px;margin:0}
+body .password-wrap button.eye,.access .credentials .password-wrap button.eye,.admin .login details .password-wrap button.eye{display:grid;place-items:center;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-height:0;padding:0;margin:0;border:0;background:transparent;color:var(--wine)}
+.eye[aria-pressed=false] .slash{display:none}
+.admin .reminders label{display:grid;gap:6px;margin:16px 0}
+.admin .reminders textarea{width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #866976;border-radius:12px;padding:12px;resize:vertical}
+.admin .reminders small{display:block;margin:10px 0}
+.admin #schedule form:nth-child(5n+1){border-top:2px solid #ba8093}

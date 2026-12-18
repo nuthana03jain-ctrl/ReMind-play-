@@ -1,4 +1,4 @@
-import {access} from './access.js'
+import {access,passwordEyes} from './access.js'
 const view=document.querySelector('#view')
 const status=document.querySelector('#status')
 const el=id=>document.getElementById(id)
@@ -26,12 +26,13 @@ function run(fn){
 }
 function login(){
   view.innerHTML=access(true,`<form class="panel login" method="post"><div><h1>Organiser sign in</h1>
-    <p>Manage game dates and follow participant progress.</p></div>
+    <p>Schedule activities and follow participant progress.</p></div>
     <label>Email address<input type="email" name="email" autocomplete="username" required></label>
     <button type="button" class="primary" id="emailLink">Email me a sign-in link</button>
     <details><summary>Use a password</summary>
     <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
     <button class="primary">Sign in</button><button type="button" id="forgot">Forgot password?</button></details></form>`)
+  passwordEyes(view)
   view.querySelector('.credentials').append(status)
   view.querySelector('[name=email]').onkeydown=e=>{
     if(e.key==='Enter'&&!view.querySelector('details').open){
@@ -91,9 +92,15 @@ function dashboard(){
   cohort=data.cohorts[0]?.id
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
     ${cohort?`<section class="box"><div class="row"><h3>Overall leaderboard</h3><button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
-    <details class="box"><summary>Manage games · India time</summary><p>Choose an opening date or unlock now. Unfinished games stay open until you lock them. Completed games stay locked.</p><div id="schedule"></div></details>
+    <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><p>Schedule videos, games and worksheets for midnight in India or unlock now. Unfinished games stay open until you lock them. Completed games stay locked.</p><div id="schedule"></div></details>
+    <details class="box reminders"><summary>WhatsApp reminders</summary>
+      <label>Activity<select id="reminder-activity"></select></label>
+      <label>Message<textarea rows="5" id="reminder-text" maxlength="1500"></textarea></label>
+      <button type="button" class="primary" id="share-reminder">Share on WhatsApp ↗</button>
+      <small>Choose a group and send in WhatsApp. No messages are sent automatically.</small>
+    </details>
     <h3>Participants</h3>
-    <p class="small">Players sign in on the <a href="../" target="_blank" rel="noopener">shared game page</a>.</p>
+    <p class="small">Players sign in on the <a href="../?access=participant" target="_blank" rel="noopener">participant page</a>.</p>
     <div id="metrics"></div><div class="filters"><input type="search" id="search" placeholder="Search names" aria-label="Search names">
     ${select('week',[['','All weeks'],...weeks.map(w=>[w,'Week '+w])])}
     ${select('game',[['','All games'],...assignmentsForGroup().map(a=>[a.game,a.title])])}
@@ -116,27 +123,45 @@ function dashboard(){
   assignments=assignmentsForGroup()
   attempts=data.attempts.filter(t=>members.some(m=>m.id===t.member))
   showStandings()
-  el('schedule').innerHTML=assignments.map((a,i)=>{
-    const open=a.enabled&&a.date&&a.date<=date()
+  const activities=[...assignments,...data.resources].sort((a,b)=>a.week-b.week||a.day-b.day)
+  const choices=el('reminder-activity'),message=el('reminder-text')
+  choices.innerHTML=activities.map((a,i)=>`<option value="${i}">Week ${a.week} · Day ${a.day} · ${esc(a.title)}</option>`).join('')
+  choices.onchange=()=>{
+    const a=activities[Number(choices.value)]
+    const when=a.ready===false?'is coming soon':!a.enabled?'is currently locked':a.date>date()?'opens on '+a.date+' (India time)':'is open'
+    message.value=`Hello everyone! 🌿
+ReMind · Week ${a.week}
+${a.title} ${when}.
+`
+  }
+  choices.onchange()
+  el('share-reminder').onclick=()=>{
+    if(!message.value.trim())return message.focus()
+    window.open('https://wa.me/?text='+encodeURIComponent(message.value.trim()),'_blank','noopener,noreferrer')
+  }
+  el('schedule').innerHTML=activities.map((a,i)=>{
+    const open=a.resource?a.open:a.enabled&&a.date&&a.date<=date()
     const upcoming=a.enabled&&a.date>date()
-    const label=open?'Open':upcoming?'Scheduled':a.enabled?'Closed':'Locked'
-    return `<form data-index="${i}">
+    const label=a.enabled&&a.ready===false?(upcoming?'Scheduled · awaiting video':'Awaiting video'):open?'Open':upcoming?'Scheduled':a.enabled?'Closed':'Locked'
+    return `<form data-index="${i}" data-id="${a.game}">
       <div><strong>Week ${a.week} · Day ${a.day} · ${esc(a.title)}</strong><br><small>${label}</small></div>
       <input type="date" aria-label="Opening date for ${esc(a.title)}" name="release" value="${a.date||''}">
       <button value="save">Save date</button>
-      <button class="primary" value="${open||upcoming?'lock':'unlock'}">${open||upcoming?'Lock':'Unlock now'}</button>
+      <button class="primary" value="${open||upcoming||a.resource&&a.enabled?'lock':'unlock'}">${open||upcoming||a.resource&&a.enabled?'Lock':'Unlock now'}</button>
     </form>`
   }).join('')
   el('schedule').onsubmit=run(async e=>{
     const f=e.target
-    const a=assignments[f.dataset.index]
+    const a=activities[f.dataset.index]
     const action=e.submitter?.value||'save'
     const day=action==='unlock'?date():action==='lock'?a.date:f.elements.release.value
-    if(!day||action==='save'&&day<date())throw Error('Choose today or a future date.')
-    await admin('assign',{cohort,game:a.game,release:day+'T00:00:00+05:30',enabled:action!=='lock'})
+    if((action!=='lock'&&!day)||(action==='save'&&day<date()))throw Error('Choose today or a future date.')
+    await admin(a.resource?'resource':'assign',{cohort,game:a.game,release:day?day+'T00:00:00+05:30':null,enabled:action!=='lock'})
     await load()
     el('schedule').parentNode.open=true
-    status.textContent=action==='save'?'Game date saved':action==='lock'?'Game locked':'Game unlocked'
+    const kind=!a.resource?'Game':a.day===5?'Worksheet':'Video'
+    status.textContent=kind+(action==='save'?' date saved':action==='lock'?' locked':a.ready===false?' awaiting upload':' unlocked')
+    el('schedule').children[f.dataset.index].scrollIntoView({block:'nearest'})
   })
   for(const id of ['search','week','game','completion'])el(id).oninput=render
   el('csv').onclick=download
@@ -219,6 +244,7 @@ function recovery(){
     <label>New password (12–72 characters)<input type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
     <label>Repeat password<input type="password" autocomplete="new-password" required></label>
     <button class="primary">Save password</button></form>`
+  passwordEyes(view)
   view.querySelector('form').onsubmit=run(async e=>{
     const [first,second]=e.target.querySelectorAll('input')
     if(first.value!==second.value)throw Error('Passwords do not match.')

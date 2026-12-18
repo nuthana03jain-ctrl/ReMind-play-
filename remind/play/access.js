@@ -11,3 +11,25 @@ export function access(organiser,form){
     </section>
   </div>`
 }
+
+export function passwordEyes(root){
+  for(const input of root.querySelectorAll('input[type=password]')){
+    const wrapper=document.createElement('span')
+    wrapper.className='password-wrap'
+    input.replaceWith(wrapper)
+    const toggle=document.createElement('button')
+    toggle.type='button'
+    toggle.className='eye'
+    toggle.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>'
+    function reveal(on){
+      input.type=on?'text':'password'
+      toggle.title=on?'Hide password':'Show password'
+      toggle.setAttribute('aria-label',toggle.title)
+      toggle.setAttribute('aria-pressed',String(on))
+    }
+    reveal(false)
+    toggle.onclick=()=>reveal(input.type==='password')
+    wrapper.append(input,toggle)
+    input.form.addEventListener('reset',()=>reveal(false))
+  }
+}

@@ -5,7 +5,9 @@ import {makeServer} from '../server/main.js'
 test('private video requires a valid session even when seeking',async t=>{
   let calls=0
   const server=makeServer({
-    rpc:async(op,{session})=>op==='me'&&session===createHash('sha256').update('valid').digest('hex'),
+    rpc:async(op,{session})=>op==='report'?{members:[{active:true,name:'test',cohort:'one'}]}:
+      session===createHash('sha256').update('valid').digest('hex')&&{name:'test'},
+    resources:async()=>calls?{'resource-1-1':{enabled:false}}:{},
     lesson:async range=>{
       calls++
       assert.equal(range,'bytes=1-2')
@@ -22,5 +24,6 @@ test('private video requires a valid session even when seeking',async t=>{
   const r=await get('remind=valid')
   assert.equal(r.status,206)
   assert.equal(await r.text(),'ok')
+  assert.equal((await get('remind=valid')).status,403)
   assert.match(r.headers.get('cache-control'),/no-store/)
 })

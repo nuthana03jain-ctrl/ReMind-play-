@@ -24,3 +24,9 @@ Under Manage games choose a date and save each game separately. Lock stops new s
 ## Organiser access
 
 In Supabase Authentication URL Configuration, allow the exact APP_ORIGIN followed by /remind/play/admin/login. The sign-in form can request a Supabase magic link for the confirmed organiser only. Keep the default Supabase magic link email template using ConfirmationURL. Email delivery limits still apply. Open the link in a browser with access to the private preview. The server verifies the Supabase account before issuing a one-hour organiser session. Password login remains available under Use a password.
+
+## Video and worksheet scheduling
+
+Create a private Storage bucket named `remind-schedules` allowing application/json. The server saves one JSON object per programme using the existing server key. Keep this bucket private and do not grant client writes. Existing worksheets and the first video preview start open for participants. Unuploaded videos show as pending. Opening dates use India Standard Time at midnight. These settings apply to the connected participant site. The public practice copy includes sample worksheets and no private video files.
+
+The organiser can edit a WhatsApp reminder before sharing. WhatsApp handles group selection and sending. No contact information is stored.

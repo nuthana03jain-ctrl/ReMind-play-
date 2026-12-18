@@ -16,8 +16,13 @@ export async function localDatabase(path){
   await db.exec(await readFile(new URL('../supabase/migrations/202612180005_open_until_complete.sql',import.meta.url),'utf8'))
   // Local test accounts only. Hosted accounts use Supabase Auth.
   await db.exec('create table if not exists remind_private.test_auth(id uuid primary key,salt text,digest bytea)')
+  await db.exec('create table if not exists remind_private.resources(cohort uuid primary key, dates jsonb)')
   const derive=promisify(scrypt)
   return {
+    async resources(id,dates){
+      if(dates)await db.query('insert into remind_private.resources values ($1,$2) on conflict(cohort) do update set dates=excluded.dates',[id,JSON.stringify(dates)])
+      return (await db.query('select dates from remind_private.resources where cohort=$1',[id])).rows[0]?.dates||{}
+    },
     async registerPlayer(id,password){
       const salt=randomBytes(16).toString('hex')
       await db.query('insert into remind_private.test_auth values ($1,$2,$3)',[id,salt,await derive(password,salt,32)])
@@ -48,6 +53,19 @@ export function supabase(env){
     return res.json()
   }
   return {
+    async resources(id,dates){
+      const file='remind-schedules/'+id+'.json'
+      const path=dates?file:'authenticated/'+file+'?v='+Date.now()
+      const response=await fetch(url+'/storage/v1/object/'+path,{
+        method:dates?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(10000),
+        headers:{apikey:key,...(dates?{'Content-Type':'application/json','x-upsert':'true','Cache-Control':'max-age=0'}:{})},
+        body:JSON.stringify(dates)
+      })
+      const result=await response.json()
+      if(!dates&&result.code==='NoSuchKey')return {}
+      if(!response.ok)throw Error('Schedule unavailable')
+      return result
+    },
     lesson(range){
       return fetch(url+'/storage/v1/object/authenticated/remind-lessons/1_preview.mp4',{
         headers:{apikey:key,...(range?{Range:range}:{})},redirect:'error'
