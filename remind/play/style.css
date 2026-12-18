@@ -382,3 +382,7 @@ body .password-wrap button.eye,.access .credentials .password-wrap button.eye,.a
 .admin .reminders textarea{width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #866976;border-radius:12px;padding:12px;resize:vertical}
 .admin .reminders small{display:block;margin:10px 0}
 .admin #schedule form:nth-child(5n+1){border-top:2px solid #ba8093}
+.admin #schedule-box label{display:block;font-size:14px;margin:12px 0 4px}
+.admin #schedule-box #activity-picker{width:100%;max-width:100%;text-overflow:ellipsis}
+.admin #schedule-box #schedule form{margin:10px 0 0;padding:0;border:none}
+.admin #schedule-box #schedule form div{min-width:80px;color:var(--wine);font-weight:600}

@@ -37,23 +37,31 @@ try:
         from datetime import datetime,timezone,timedelta
         today=datetime.now(timezone(timedelta(hours=5,minutes=30))).date().isoformat()
         admin.click('#schedule-box summary')
-        assert admin.locator('#schedule form').count()==30
-        for i in [0,6]:
-            slot=admin.locator('#schedule form:not([data-id^=resource])').nth(i)
+        assert admin.locator('#activity-picker option').count()==30
+        admin.set_viewport_size({'width':360,'height':800})
+        assert admin.locator('#activity-picker').bounding_box()['width']<360
+        assert admin.locator('#schedule-box').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        admin.set_viewport_size({'width':1280,'height':800})
+        def pick(value):
+            admin.select_option('#activity-picker',value)
+            assert admin.locator('#schedule form').count()==1
+            return admin.locator(f'#schedule form[data-id="{value}"]')
+        for game in ['memory-flip','find-the-connection']:
+            slot=pick(game)
             slot.locator('[name=release]').fill(today)
             slot.locator('[value=save]').click()
             admin.wait_for_selector('#status:text("Game date saved")')
-        admin.locator('#schedule form:not([data-id^=resource])').first.locator('[value=lock]').click()
+        pick('memory-flip').locator('[value=lock]').click()
         admin.wait_for_selector('#status:text("Game locked")')
-        admin.locator('#schedule form:not([data-id^=resource])').first.locator('[value=unlock]').click()
+        pick('memory-flip').locator('[value=unlock]').click()
         admin.wait_for_selector('#status:text("Game unlocked")')
         assert not admin.locator('#group,#new,#add,#invite').count()
-        future=admin.locator('[data-id="resource-2-5"]')
+        future=pick('resource-2-5')
         future.locator('[name=release]').fill('2099-12-01')
         future.locator('[value=save]').click()
         admin.wait_for_selector('[data-id="resource-2-5"] small:text("Scheduled")')
         for day in [1,5]:
-            slot=admin.locator(f'[data-id="resource-1-{day}"]')
+            slot=pick(f'resource-1-{day}')
             slot.locator('[value=lock]').click()
             slot.locator('[value=unlock]').wait_for()
         admin.click('.reminders summary')

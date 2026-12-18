@@ -3,9 +3,8 @@ import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
 import {readFile} from 'node:fs/promises'
 import {createHash,randomBytes,randomInt,timingSafeEqual} from 'node:crypto'
-import {parseHTML} from 'linkedom'
+import {scoring} from './scoring.js'
 import {localDatabase,supabase} from './database.js'
-import {mount} from '../remind/play/app.js'
 import {games,lessons} from '../remind/play/catalogue.js'
 
 const root='/remind/play/'
@@ -20,15 +19,26 @@ function clean(value,max){
   check(typeof value==='string'&&value.length<=max&&/^[\p{L}\p{M}\p{N} .'’_-]+$/u.test(value)&&/\p{L}/u.test(value))
   return value.normalize('NFC').trim().replace(/ +/g,' ')
 }
-function verify(attempt,moves){
-  check(Array.isArray(moves)&&moves.length>0&&moves.length<=1200)
-  const {document}=parseHTML(html)
-  try{return mount(document,{attempt,moves})}
-  catch{check(false,422)}
-}
 export function makeServer(db,origin){
+  // Only share programme reads. Session checks always go to the database.
+  const reads=new Map()
+  function shared(key,read,ttl=0){
+    const entry=reads.get(key)
+    if(entry&&entry.until>Date.now())return entry.value
+    const next={until:Infinity}
+    next.value=read().then(value=>{
+      next.until=Date.now()+ttl
+      return value
+    },err=>{
+      if(reads.get(key)===next)reads.delete(key)
+      throw err
+    })
+    reads.set(key,next)
+    return next.value
+  }
+  const report=()=>shared('report',async()=>normaliseReport(await db.rpc('report',{})))
   async function resources(cohort){
-    const dates=await db.resources(cohort)
+    const dates=await shared(cohort,()=>db.resources(cohort),5000)
     const today=dayIST(Date.now())
     return lessons.flatMap((lesson,index)=>[1,3,5].map(day=>{
       const week=index+1,game='resource-'+week+'-'+day
@@ -62,7 +72,7 @@ export function makeServer(db,origin){
     if(!rates.has(key)||rates.get(key).until<=now)rates.set(key,{n:0,until:now+60000})
     check(++rates.get(key).n<=count,429)
   }
-  return createServer(async(req,res)=>{
+  const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','private, no-store')
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('X-Content-Type-Options','nosniff')
@@ -97,7 +107,7 @@ export function makeServer(db,origin){
           check(cookies.remind,401)
           const member=await db.rpc('me',{session})
           check(member,403)
-          const slots=await participantResources(member,await db.rpc('report',{}))
+          const slots=await participantResources(member,await report())
           check(slots.find(a=>a.game==='resource-1-1')?.open,403)
           check(db.lesson,404)
           const range=req.headers.range
@@ -137,10 +147,10 @@ export function makeServer(db,origin){
       const op=file.slice(4)
       const rpc=async(action,data={})=>{
         const result=await db.rpc(action,data)
+        if(!['me','board','attempt'].includes(action))reads.delete('report')
         check(result!==null,403)
         return result
       }
-      const report=async()=>normaliseReport(await rpc('report'))
       const participant=async()=>schedule(...await Promise.all([rpc('me',{session}),report()]))
       if((op==='recover'||op==='emailLink')&&db[op]){
         limit('recover',3)
@@ -186,7 +196,7 @@ export function makeServer(db,origin){
         const action=op.slice(6)
         if(action==='logout'){admins.delete(admin);cookie('organiser','',0);return json({ok:true})}
         if(action==='report'){
-          const data=await report()
+          const data={...await report()}
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
           return json(data)
         }
@@ -199,6 +209,7 @@ export function makeServer(db,origin){
             const dates=await db.resources(body.cohort)
             dates[body.game]={enabled:body.enabled,date}
             await db.resources(body.cohort,dates)
+            reads.delete(body.cohort)
             return json({ok:true})
           })
         }
@@ -335,8 +346,10 @@ export function makeServer(db,origin){
           check(pending.id===id,409)
           a=await pending.result
         }else{
-          const points=verify(a,body.moves)
+          const moves=body.moves
+          check(Array.isArray(moves)&&moves.length>0&&moves.length<=1200)
           const result=(async()=>{
+            const points=await verify(a,moves)
             const profile=await rpc('me',{session})
             if(profile.records[a.game]==='Completed')return rpc('attempt',{session,id})
             return rpc('finish',{session,id,points})
@@ -354,6 +367,8 @@ export function makeServer(db,origin){
       json({error:({401:'Sign in again.',403:'Access unavailable. Check your sign-in or game date.',409:'Already in use or no longer available.',422:'The game could not be verified.',429:'Please wait a minute and try again.',503:'Service unavailable. Please retry.'})[status]||'Check your details and try again.'},status)
     }
   })
+  const verify=scoring(server)
+  return server
 }
 
 if(import.meta.main){

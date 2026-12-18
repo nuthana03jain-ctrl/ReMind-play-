@@ -34,6 +34,28 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
    return {cookie,id}
  }
  const players=await Promise.all(Array.from({length:30},(_,i)=>add(i)))
+ const original=db.rpc.bind(db)
+ let reports=0
+ db.rpc=async(op,data)=>{
+   if(op==='report'){
+     reports++
+     await new Promise(resolve=>setTimeout(resolve,25))
+   }
+   return original(op,data)
+ }
+ const batch=async op=>{
+   const started=performance.now()
+   const responses=await Promise.all(players.map(async player=>{
+     const {data}=await call(op,{},player.cookie)
+     if(op==='me')assert.equal(data.name,'Player '+players.indexOf(player))
+     if(op==='board')assert.equal(data.length,players.length)
+     return performance.now()-started
+   }))
+   t.diagnostic(op+' 30 simultaneous requests, slowest '+Math.round(Math.max(...responses))+' ms')
+ }
+ await batch('me')
+ assert.ok(reports<players.length)
+ t.diagnostic('Shared report reads: '+reports)
  const {cookie}=players[0]
  await call('admin/report',{},cookie,401)
  const game='number-rush'
@@ -51,6 +73,7 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
     assert.equal(both[0].data.points,100)
     assert.deepEqual(both[0].data,both[1].data)
  }))
+ await batch('board')
  const report=await manage('report')
  assert.equal(report.attempts.length,30)
  assert.equal(report.attempts.filter(a=>a.status==='completed').length,30)
