@@ -83,7 +83,7 @@ function showStandings(){
   const compare=(a,b)=>b.points-a.points||a.ms-b.ms
   rows.sort(compare)
 
-  el('standings').innerHTML=rows.length?`<table aria-label="Our Progress">
+  el('standings').innerHTML=rows.length?`<table aria-label="Leaderboard">
     <thead><tr><th>Player</th><th>Points</th><th>Games</th><th>Time (s)</th></tr></thead>
     <tbody>${rows.map(r=>{
       return `<tr><td>${esc(r.name)}</td><td>${r.points} / ${selected?'200':'1,200'}</td><td>${r.count}/${selected?2:12}</td><td>${(r.ms/1000).toFixed(2)}</td></tr>`
@@ -92,7 +92,7 @@ function showStandings(){
 function dashboard(){
   cohort=data.cohorts[0]?.id
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
-    ${cohort?`<section class="box"><div class="row"><h3>Our Progress</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
+    ${cohort?`<section class="box"><div class="row"><h3>Leaderboard</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
     <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
     <details class="box reminders"><summary>WhatsApp reminders</summary>
       <label>Activity<select id="reminder-activity"></select></label>

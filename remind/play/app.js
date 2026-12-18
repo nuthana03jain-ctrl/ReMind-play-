@@ -147,7 +147,7 @@ async function leaderboard(){
     <strong>${label} · ${weekly?'200':'1,200'} points possible</strong>
     <div class="row"><span>${done} of ${scope.length} games completed</span><strong>${mine?.points??0} pts</strong></div>
     ${bar(done,scope.length)}</div>
-    <div class="scores"><table aria-label="${label} progress"><thead><tr><th aria-label="Initial"></th><th>Name</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
+    <div class="scores"><table aria-label="${label} leaderboard"><thead><tr><th aria-label="Initial"></th><th>Name</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
     <tbody>${rows.map(r=>`<tr class="${r===mine?'current':''}"><td><span class="initial" aria-hidden="true">${Array.from(r.name)[0].toUpperCase()}</span></td><td>${r.name}</td><td>${r.points}</td><td>${r.count}/${scope.length}</td><td>${duration(r.ms)}</td></tr>`).join('')}</tbody></table></div>
     ${rows.length?'':'<p>No games completed yet.</p>'}
     ${online?'':'<p class="small">Practice scores on this browser only.</p>'}`
@@ -307,7 +307,7 @@ function home(){
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<div class="progress-link">${button("Our Progress ↓","jumpProgress","board-link")}</div><section class="hero"><div class="eyebrow">Week ${week} of 6</div>
+  show(`<div class="progress-link">${button("Leaderboard ↓","jumpProgress","board-link")}</div><section class="hero"><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">
@@ -320,15 +320,15 @@ function home(){
     <div class="day"><h3>Worksheet</h3>${resourceLabel(5)||button('Open worksheet','worksheet')}</div>
   </section>
   </div>
-  <aside class="board" tabindex="-1" aria-label="Our Progress">
-    <h2>Our Progress</h2>
-    <div class="period" role="group" aria-label="Progress period">
+  <aside class="board" tabindex="-1" aria-label="Leaderboard">
+    <h2>Leaderboard</h2>
+    <div class="period" role="group" aria-label="Leaderboard period">
       ${button('Weekly','period:1','','aria-pressed="'+weekly+'"')}
       ${button('All Time','period:0','','aria-pressed="'+!weekly+'"')}
     </div>
     <div class="board-body" aria-live="polite">Loading standings…</div>
   </aside></div>
-  ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">Our Progress shows your name, score and time to other players.</p>`:''}`)
+  ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
   leaderboard()
 }
 function intro(i){

@@ -37,7 +37,7 @@ function promptUser(message,label){
   button.textContent=label
   button.onclick=begin
 }
-if(invite)promptUser('This link works once. Other players will see your display name, score and time in Our Progress.','Accept invitation')
+if(invite)promptUser('This link works once. Other players will see your display name, score and time on the leaderboard.','Accept invitation')
 else begin()
 
 function playerForm(mode='playerLogin',name=''){
@@ -48,7 +48,7 @@ function playerForm(mode='playerLogin',name=''){
   document.querySelector('#brand').onclick=null
   document.title=title+' · ReMind'
   main.innerHTML=access(false,`<form method="post" class="panel player-access">
-    <div><h1>${title}</h1><p>${setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for Our Progress.'}</p></div>
+    <div><h1>${title}</h1><p>${setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for the leaderboard.'}</p></div>
     <label>Display name<input name="name" autocomplete="username" maxlength="30" required ${setup?'readonly':''}></label>
     <label>Password<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
     ${signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
