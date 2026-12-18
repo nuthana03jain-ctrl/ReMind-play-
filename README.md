@@ -69,7 +69,7 @@ Run `python3 tests/final_weeks.py` for the five newest activities, including wor
 
 ## Weekly programme
 
-GitHub Pages serves a practice copy. Open the site with `?week=3` to select week three. Use the same query on the participant server at `/remind/play/?week=3` for scored games. Link to this address from the corresponding video lesson. In remind/play/catalogue.js, set each lessons entry's video field to the trusted public HTTPS lesson URL. Keep private and expiring URLs out of Git. Worksheets are printable drafts. Only games contribute to the leaderboard.
+GitHub Pages serves a practice copy. Open the site with `?week=3` to select week three. Use the same query on the participant server at `/remind/play/?week=3` for scored games. Link to this address from the corresponding video lesson. In remind/play/catalogue.js, set each lessons entry's videos array to two trusted public HTTPS lesson URLs for Day 1 and Day 3, in that order. Keep private and expiring URLs out of Git. Worksheets are printable drafts. Only games contribute to the leaderboard.
 
 ## Hosting the connected version
 

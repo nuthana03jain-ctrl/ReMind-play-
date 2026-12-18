@@ -255,14 +255,16 @@ function home(){
   const start=(week-1)*2
   const lesson=lessons[week-1]
   show(`<section class="hero">${online?"":'<p class="small"><strong>Practice mode</strong> · Scores stay on this browser and won’t count toward the shared leaderboard.</p>'}<div class="eyebrow">Week ${week} of 6</div><h1>${lesson.title}</h1>
-  <p>Watch the lesson, play two games and try the worksheet.</p>
+  <p>Two videos, two games and a worksheet over five days.</p>
   <div class="progress"><div class="row"><strong>Game progress</strong><span>${done} of 12 completed</span></div>${bar(done,12)}</div></section>
   <div class="section row"><h2>Weekly activities</h2>${button('Leaderboard','board','board-link')}</div>
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
-  <div class="day"><span>01</span><h3>Video lesson</h3>${lesson.video?`<a href="${lesson.video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
-  <div class="day"><span>02</span><h3>Games</h3></div>
-  <section aria-label="Week ${week}" class="library">${card(games[start],start)}${card(games[start+1],start+1)}</section>
-  <div class="day"><span>03</span><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
+  <section aria-label="Week ${week}" class="library programme">
+    ${lesson.videos.map((video,i)=>`
+      <div class="day"><span>Day ${1+i*2}</span><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
+      <div class="day game-day"><span>Day ${2+i*2}</span>${card(games[start+i],start+i)}</div>`).join('')}
+    <div class="day"><span>Day 5</span><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
+  </section>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
 }
 function intro(i){

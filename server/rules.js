@@ -1,4 +1,4 @@
-import {score100} from '../remind/play/catalogue.js'
+import {games,score100} from '../remind/play/catalogue.js'
 
 // The final legacy test score was saved before this rollout boundary.
 const cutover=Date.parse('2026-12-18T11:04:00Z')
@@ -10,6 +10,8 @@ export function normaliseReport(report){
   // The original weekly defaults were UTC midnight. Only organiser-selected
   // dates are stored at India midnight, so default slots stay unavailable.
   for(const a of report.assignments){
+    const index=games.findIndex(g=>g.id===a.game)
+    if(index>=0)a.day=index%2===0?2:4
     a.date=playDate(a.release_at)
     if(!a.date){
       a.enabled=false

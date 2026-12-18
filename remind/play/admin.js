@@ -118,7 +118,7 @@ function dashboard(){
     const upcoming=a.enabled&&a.date>date()
     const label=open?'Open':upcoming?'Scheduled':a.enabled?'Closed':'Locked'
     return `<form data-index="${i}">
-      <div><strong>Week ${a.week} · ${esc(a.title)}</strong><br><small>${label}</small></div>
+      <div><strong>Week ${a.week} · Day ${a.day} · ${esc(a.title)}</strong><br><small>${label}</small></div>
       <input type="date" aria-label="Opening date for ${esc(a.title)}" name="release" value="${a.date||''}">
       <button value="save">Save date</button>
       <button class="primary" value="${open||upcoming?'lock':'unlock'}">${open||upcoming?'Lock':'Unlock now'}</button>
