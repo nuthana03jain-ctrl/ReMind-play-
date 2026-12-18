@@ -1,0 +1,75 @@
+import {mount} from './app.js'
+const main=document.querySelector('main')
+async function api(op,body={}){
+  let response
+  try{
+    response=await fetch('./api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:AbortSignal.timeout(25000)})
+  }catch{throw Error('Check your connection and retry.')}
+  const data=await response.json()
+  if(!response.ok)throw Object.assign(Error(data.error),{record:data.record,closed:data.closed,status:response.status})
+  return data
+}
+let invite=new URLSearchParams(location.hash.slice(1)).get('invite')
+if(invite)history.replaceState(null,'',location.pathname)
+async function begin(){
+  main.textContent='Opening your activities…'
+  try{
+    if(invite){
+      await api('claim',{invite})
+      invite=null
+      sessionStorage.removeItem('remind-pending')
+    }
+    const profile=await api('me')
+    let pending
+    try{pending=JSON.parse(sessionStorage.getItem('remind-pending'))}catch{}
+    mount(document,{api,profile,pending,setup:()=>playerForm('setPassword',profile.name)})
+  }catch(error){
+    if([401,403].includes(error.status))return playerForm()
+    promptUser('Could not open your activities. Check your connection.','Retry')
+  }
+}
+function promptUser(message,label){
+  main.innerHTML='<section class="panel"><h1>ReMind Play</h1><p></p><div class="actions"><button class="primary"></button></div></section>'
+  main.querySelector('p').textContent=message
+  const button=main.querySelector('button')
+  button.textContent=label
+  button.onclick=begin
+}
+if(invite)promptUser('This link works once. Other players will see your display name, score and time on the leaderboard.','Accept invitation')
+else begin()
+
+function playerForm(mode='playerLogin',name=''){
+  const setup=mode==='setPassword'
+  const signIn=mode==='playerLogin'
+  const title=setup?'Set your password':signIn?'Player sign in':'Create your player account'
+  document.querySelector('#help').onclick=()=>alert('Use your display name and password each time you play. New players can create an account here.')
+  document.querySelector('#brand').onclick=null
+  main.innerHTML=`<form method="post" class="panel player-access">
+    <h1>${title}</h1>
+    <label>Display name<input name="name" autocomplete="username" maxlength="30" required ${setup?'readonly':''}></label>
+    <label>Password<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
+    ${signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
+    <p role="alert"></p>
+    <button class="primary">${setup?'Save password':signIn?'Sign in':'Create account and play'}</button>
+    <button type="button">${setup?'Back to activities':signIn?'New player? Create account':'Already registered? Sign in'}</button>
+  </form>`
+  const form=main.querySelector('form')
+  form.elements.name.value=name
+  form.querySelector('[type=button]').onclick=()=>setup?location.reload():playerForm(signIn?'register':'playerLogin',form.elements.name.value)
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(form.inert)return
+    const values=Object.fromEntries(new FormData(form))
+    form.inert=true
+    form.querySelector('[role=alert]').textContent='Please wait…'
+    try{
+      await api(mode,values)
+      if(!setup)sessionStorage.removeItem('remind-pending')
+      location.reload()
+    }catch(err){
+      form.inert=false
+      form.querySelector('[role=alert]').textContent=err.message
+    }
+  }
+}

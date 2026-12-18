@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210">
+<defs>
+<pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M12 0Q10 10 0 12Q10 14 12 24Q14 14 24 12Q14 10 12 0" fill="#daa0ac"/></pattern>
+<g id="flower"><path d="M0 44V-7Q-26-8-24-35L-11-28L0-45L11-28L24-35Q26-8 0-7" fill="#cf5467" stroke="#92455c" stroke-width="2"/><path fill="#487568" d="M0 40Q-26 34-30 5Q-6 11 0 40Q3 13 27 1Q25 28 0 40"/><path fill="#ee8790" d="M0-8Q-23-11-24-35Q-3-29 0-8"/></g>
+</defs>
+<ellipse cx="111" cy="180" rx="83" ry="9" fill="#c47873" opacity=".2"/>
+<g transform="rotate(-15 78 107)"><rect x="25" y="36" width="105" height="144" rx="12" fill="#ae526d" stroke="#fff9ed" stroke-width="5"/><rect x="32" y="43" width="91" height="130" rx="7" fill="url(#p)" stroke="#eebbc2"/></g>
+<g transform="rotate(12 142 99)"><rect x="86" y="29" width="108" height="148" rx="12" fill="#9c5158" opacity=".22"/><rect x="88" y="24" width="106" height="147" rx="12" fill="#fffaf1"/><rect x="94" y="30" width="94" height="135" rx="9" fill="none" stroke="#e5ad97"/><use href="#flower" transform="translate(142 101) scale(1.12)"/></g>
+<path fill="#c67b45" d="M61 2q1 15 13 16Q62 19 61 34Q59 19 48 18Q59 17 61 2M202 143q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11"/>
+</svg>

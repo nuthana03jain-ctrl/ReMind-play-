@@ -1,0 +1,302 @@
+import {playDate,schedule,normaliseReport,standings} from './rules.js'
+import {createServer} from 'node:http'
+import {readFile} from 'node:fs/promises'
+import {createHash,randomBytes,randomInt,timingSafeEqual} from 'node:crypto'
+import {parseHTML} from 'linkedom'
+import {localDatabase,supabase} from './database.js'
+import {mount} from '../remind/play/app.js'
+import {games} from '../remind/play/catalogue.js'
+
+const root='/remind/play/'
+const token=()=>randomBytes(32).toString('hex')
+const hash=value=>createHash('sha256').update(value).digest('hex')
+const html=await readFile(new URL('../remind/play/index.html',import.meta.url),'utf8')
+function check(valid,status=400){
+  if(!valid)throw Object.assign(Error('Invalid request'),{status})
+}
+const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value)
+function clean(value,max){
+  check(typeof value==='string'&&value.length<=max&&/^[\p{L}\p{M}\p{N} .'’_-]+$/u.test(value)&&/\p{L}/u.test(value))
+  return value.normalize('NFC').trim().replace(/ +/g,' ')
+}
+function verify(attempt,moves){
+  check(Array.isArray(moves)&&moves.length>0&&moves.length<=1200)
+  const {document}=parseHTML(html)
+  try{return mount(document,{attempt,moves})}
+  catch{check(false,422)}
+}
+export function makeServer(db,origin){
+  const secure=origin.startsWith('https://')
+  const admins=new Map(),rates=new Map()
+  // One recent run per session. Supabase still checks ownership and status on finish.
+  const recent=new Map()
+  const starting=new Set()
+  const finishing=new Map()
+  const accessChanges=new Set()
+  async function serialAccess(id,fn){
+    check(!accessChanges.has(id),409)
+    accessChanges.add(id)
+    try{return await fn()}finally{accessChanges.delete(id)}
+  }
+  function limit(key,count){
+    const now=Date.now()
+    if(rates.size>10000)for(const [k,v] of rates)if(v.until<=now)rates.delete(k)
+    if(!rates.has(key)||rates.get(key).until<=now)rates.set(key,{n:0,until:now+60000})
+    check(++rates.get(key).n<=count,429)
+  }
+  return createServer(async(req,res)=>{
+    res.setHeader('Cache-Control','private, no-store')
+    res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    const json=(value,status=200)=>{
+      res.writeHead(status,{'Content-Type':'application/json'})
+      res.end(JSON.stringify(value))
+    }
+    try{
+      const path=new URL(req.url,origin).pathname
+      check(path.startsWith(root),404)
+      const file=path.slice(root.length)
+      const cookies=Object.fromEntries((req.headers.cookie||'').split('; ').map(x=>x.split('=')))
+      const session=hash(cookies.remind||'')
+      const admin=hash(cookies.organiser||'')
+      const authorised=admins.get(admin)>Date.now()
+      const cookie=(key,value,ttl)=>res.appendHeader('Set-Cookie',key+'='+value+'; HttpOnly; SameSite=Lax; Path='+root+'; Max-Age='+ttl+(secure?'; Secure':''))
+      if(req.method==='GET'){
+        if(file==='admin' || file==='admin/'){
+          res.writeHead(302,{Location:root+(authorised?'admin/dashboard':'admin/login')})
+          return res.end()
+        }
+        if(file==='admin/dashboard'&&!authorised){
+          res.writeHead(302,{Location:root+'admin/login'})
+          return res.end()
+        }
+        const isPage=['admin/dashboard','admin/login',''].includes(file)
+        check(isPage||/^(app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
+        if(file.startsWith('photos/'))res.setHeader('Cache-Control','private, max-age=86400')
+        const mime={js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}
+        res.setHeader('Content-Type',isPage?'text/html; charset=utf-8':mime[file.split('.').pop()])
+        if(!file)return res.end(html.replace('src="app.js"','src="connected.js"').replace('<html ','<html data-online="true" ').replace('Demo mode · Progress is stored on this browser only.','ReMind Play · Private participant access'))
+        if(isPage)return res.end(await readFile(new URL('./admin.html',import.meta.url)))
+        return res.end(await readFile(new URL('../remind/play/'+file,import.meta.url)))
+      }
+      check(req.method==='POST'&&file.startsWith('api/'),404)
+      check(req.headers.origin===origin&&req.headers['content-type']==='application/json',403)
+      let raw=''
+      req.setEncoding('utf8')
+      for await(const part of req){raw+=part;check(raw.length<=48000,413)}
+      const body=JSON.parse(raw)
+      check(body&&typeof body==='object')
+      const op=file.slice(4)
+      const rpc=async(action,data={})=>{
+        const result=await db.rpc(action,data)
+        check(result!==null,403)
+        return result
+      }
+      const report=async()=>normaliseReport(await rpc('report'))
+      const participant=async()=>schedule(...await Promise.all([rpc('me',{session}),report()]))
+      if((op==='recover'||op==='emailLink')&&db[op]){
+        limit('recover',3)
+        check(typeof body.email==='string'&&body.email.length<=254)
+        try{
+          await db[op](body.email.trim(),origin+root+'admin/login')
+        }catch(err){
+          if(err.upstreamStatus===429||err.code==='over_email_send_rate_limit')
+            return json({error:'Supabase has paused emails. Check your inbox and spam folder. If needed, try again in an hour.'},429)
+          if(err.code==='email_address_not_authorized')
+            return json({error:'Supabase cannot send to this address with the current email settings. Check your project’s SMTP settings.'},422)
+          if(err.code==='captcha_failed')
+            return json({error:'Supabase requires a CAPTCHA. This recovery form cannot complete it yet.'},422)
+          return json({error:err.upstreamStatus?'Supabase could not send an email. Check Authentication logs in Supabase.':'Could not reach Supabase. Wait a minute and try again.'},503)
+        }
+        return json({ok:true})
+      }
+      if(op==='reset'&&db.reset){
+        limit('reset',10)
+        check(typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access))
+        check(typeof body.password==='string'&&body.password.length>=12&&body.password.length<=72)
+        check(await db.reset(body.access,body.password).catch(()=>false),400)
+        admins.clear()
+        return json({ok:true})
+      }
+      if(op==='login'||op==='verifyLink'){
+        limit('login:'+req.socket.remoteAddress,10)
+        if(op==='verifyLink'){
+          check(db.verifyLink&&typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access),400)
+          check(await db.verifyLink(body.access).catch(()=>false),401)
+        }else{
+          check(typeof body.password==='string'&&typeof body.email==='string')
+          check(await db.login(body.email,body.password).catch(()=>false),401)
+        }
+        for(const [k,v] of admins)if(v<=Date.now())admins.delete(k)
+        const nonce=token()
+        admins.set(hash(nonce),Date.now()+3600000)
+        cookie('organiser',nonce,3600)
+        return json({ok:true})
+      }
+      if(op.startsWith('admin/')){
+        check(authorised,401)
+        const action=op.slice(6)
+        if(action==='logout'){admins.delete(admin);cookie('organiser','',0);return json({ok:true})}
+        if(action==='report')return json(await report())
+        if(action==='cohort'){
+          check(/^\d{4}-\d{2}-\d{2}$/.test(body.starts))
+          return json(await rpc(action,{name:clean(body.name,60),starts:body.starts}))
+        }
+        if(action==='assign'){
+          check(uuid(body.cohort)&&typeof body.enabled==='boolean'&&games.some(g=>g.id===body.game)&&playDate(body.release))
+          return json(await rpc(action,{cohort:body.cohort,game:body.game,enabled:body.enabled,release:new Date(body.release).toISOString()}))
+        }
+        if(action==='revoke'){
+          check(uuid(body.member))
+          return await serialAccess(body.member,async()=>json(await rpc(action,{member:body.member})))
+        }
+        check(action==='invite'||action==='reissue')
+        const invite=token()
+        const data=action==='invite'?{cohort:body.cohort,name:clean(body.name,30)}:{member:body.member}
+        check(uuid(data.cohort||data.member))
+        const saved=await rpc(action,{...data,invite:hash(invite)})
+        return json({...saved,link:origin+root+'#invite='+invite})
+      }
+      if(['register','playerLogin','setPassword'].includes(op)){
+        limit('players:'+req.socket.remoteAddress,120)
+        const password=body.password
+        if(typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72)
+          return json({error:'Use at least 8 characters and at most 72 bytes for your password.'},400)
+        const name=clean(body.name,30)
+        limit('name:'+hash(name.toLowerCase()),8)
+        const data=await report()
+        if(data.cohorts.length!==1)return json({error:'The organiser needs to finish setting up the programme.'},409)
+        const cohort=data.cohorts[0].id
+        const member=data.members.find(m=>m.cohort===cohort&&m.name.toLowerCase()===name.toLowerCase())
+        const secret=token()
+        const open=async()=>{
+          const id=token()
+          await rpc('claim',{invite:hash(secret),session:hash(id)})
+          cookie('remind',id,49*86400)
+          cookie('playerLogin','1',49*86400)
+          return json({ok:true})
+        }
+        if(op==='setPassword'){
+          const profile=await rpc('me',{session})
+          check(member?.active&&profile.name===member.name,403)
+          // Creation only. Never overwrite a password using a session cookie.
+          await db.registerPlayer(member.id,password)
+          cookie('playerLogin','1',49*86400)
+          return json({ok:true})
+        }
+        if(op==='register'){
+          if(member)return json({error:'That name is taken. Sign in or choose another display name.'},409)
+          const {id}=await rpc('invite',{cohort,name,invite:hash(secret)})
+          try{await db.registerPlayer(id,password)}
+          catch(err){
+            await rpc('revoke',{member:id})
+            throw err
+          }
+          return await open()
+        }
+        const denied=()=>json({error:'Check your display name and password or contact the organiser.'},401)
+        if(!member?.active||!await db.playerLogin(member.id,password).catch(err=>{
+          if(err.upstreamStatus===400||err.upstreamStatus===422)return false
+          throw err
+        }))return denied()
+        return await serialAccess(member.id,async()=>{
+          // Re-check after authentication so a concurrent revocation always wins.
+          if(!(await report()).members.some(m=>m.id===member.id&&m.active))return denied()
+          await rpc('reissue',{member:member.id,invite:hash(secret)})
+          return open()
+        })
+      }
+      if(op==='claim'){
+        limit('claim:'+req.socket.remoteAddress,100)
+        check(typeof body.invite==='string'&&/^[a-f0-9]{64}$/.test(body.invite))
+        const id=token()
+        await rpc('claim',{invite:hash(body.invite),session:hash(id)})
+        cookie('remind',id,49*86400)
+        cookie('playerLogin','',0)
+        return json({ok:true})
+      }
+      check(cookies.remind,401)
+      limit('api:'+session,180)
+      if(op==='logout'){cookie('remind','',0);cookie('playerLogin','',0)}
+      if(op==='me'){
+        const profile=await participant()
+        if(!profile.listed){
+          await rpc('listing',{session,listed:true})
+          profile.listed=true
+        }
+        return json({...profile,needsPassword:!cookies.playerLogin})
+      }
+      if(op==='logout')return json(await rpc(op,{session}))
+      if(op==='board'){
+        const board=await rpc('board',{session})
+        return json(board.length?standings(board,await report()):[])
+      }
+      const id=body.id
+      check(uuid(id))
+      if(op==='start'){
+        const game=games.find(g=>g.id===body.game)
+        check(game&&Number.isInteger(body.level)&&body.level>=0&&body.level<(['colour-confusion','mystery-room'].includes(game.id)?2:3))
+        // Only one session is active per member. Guard concurrent tabs even
+        // on an installation awaiting the database trigger.
+        const key=session+':'+game.id
+        check(!body.previous&&!starting.has(key),409)
+        starting.add(key)
+        try{
+          const profile=await participant()
+          if(profile.records[game.id]==='Completed')return json({error:'You have already played this game.',record:profile.records[game.id]},409)
+          if(!profile.available.includes(game.id))return json({error:'This game is currently locked.',closed:true},403)
+          const a=await rpc('start',{session,id,game:game.id,level:body.level,seed:randomInt(1,2147483647)})
+          check(a.game===game.id&&a.level===body.level,409)
+          if(recent.size>=500)recent.delete(recent.keys().next().value)
+          recent.set(session,a)
+          return json({id,seed:a.seed})
+        }finally{starting.delete(key)}
+      }
+      if(op==='abandon'){await rpc(op,{session,id});return json({ok:true})}
+      check(op==='finish',404)
+      const cached=recent.get(session)
+      let a=cached?.id===id?cached:await rpc('attempt',{session,id})
+      if(a.status==='started'){
+        // A second, older open attempt cannot replace a completed score.
+        const key=session+':'+a.game
+        const pending=finishing.get(key)
+        if(pending){
+          check(pending.id===id,409)
+          a=await pending.result
+        }else{
+          const points=verify(a,body.moves)
+          const result=(async()=>{
+            const profile=await rpc('me',{session})
+            if(profile.records[a.game]==='Completed')return rpc('attempt',{session,id})
+            return rpc('finish',{session,id,points})
+          })()
+          finishing.set(key,{id,result})
+          try{a=await result}finally{finishing.delete(key)}
+        }
+      }
+      if(recent.get(session)?.id===id)recent.delete(session)
+      check(a.status==='completed',409)
+      return json({points:a.points,ms:a.ms})
+    }catch(err){
+      if(err.code==='P1002')return json({error:'This game is closed.',closed:true},403)
+      const status=err.status||(['23505','P1001'].includes(err.code)?409:err instanceof SyntaxError?400:503)
+      json({error:({401:'Sign in again.',403:'Access unavailable. Check your sign-in or game date.',409:'Already in use or no longer available.',422:'The game could not be verified.',429:'Please wait a minute and try again.',503:'Service unavailable. Please retry.'})[status]||'Check your details and try again.'},status)
+    }
+  })
+}
+
+if(import.meta.main){
+  const port=Number(process.env.PORT||3001)
+  const origin=process.env.APP_ORIGIN||'http://127.0.0.1:'+port
+  const local=process.env.LOCAL_TEST==='1'
+  if(new URL(origin).origin!==origin||(!origin.startsWith('https://')&&origin!=='http://127.0.0.1:'+port))throw Error('Use HTTPS or the loopback test origin')
+  let db
+  if(local){
+    const key=process.env.LOCAL_ADMIN_KEY
+    if(!key||key.length<32||origin!=='http://127.0.0.1:'+port)throw Error('Local mode requires a long temporary key and loopback')
+    db=await localDatabase(process.env.LOCAL_DATA)
+    db.login=async(_,password)=>timingSafeEqual(Buffer.from(hash(key)),Buffer.from(hash(password)))
+  }else db=supabase(process.env)
+  makeServer(db,origin).listen(port,local?'127.0.0.1':process.env.HOST||'127.0.0.1',()=>console.log('ReMind Play server ready on port',port))
+}

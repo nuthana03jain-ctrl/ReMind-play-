@@ -1,0 +1,230 @@
+const view=document.querySelector('#view')
+const status=document.querySelector('#status')
+const el=id=>document.getElementById(id)
+const date=(ms=Date.now())=>new Date(ms+19800000).toISOString().slice(0,10)
+const fmt=t=>new Date(t).toLocaleString()
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+async function send(op,data={}){
+  status.textContent='Working…'
+  const response=await fetch('../api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const result=await response.json()
+  if(response.status===401&&!['login','verifyLink'].includes(op))location.replace('login')
+  if(!response.ok)throw Error(result.error)
+  status.textContent=''
+  return result
+}
+function run(fn){
+  return async e=>{
+    e?.preventDefault()
+    if(view.inert)return
+    view.inert=true
+    try{await fn(e)}
+    catch(err){status.textContent=err.message;status.scrollIntoView()}
+    finally{view.inert=false}
+  }
+}
+function login(){
+  view.innerHTML=`<form class="panel login"><h1>Organiser sign in</h1>
+    <label>Email<input type="email" name="email" autocomplete="username" required></label>
+    <button type="button" class="primary" id="emailLink">Email me a sign-in link</button>
+    <details><summary>Use a password</summary>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="primary">Sign in</button><button type="button" id="forgot">Forgot password?</button></details></form>`
+  view.querySelector('[name=email]').onkeydown=e=>{
+    if(e.key==='Enter'&&!view.querySelector('details').open){
+      e.preventDefault()
+      el('emailLink').click()
+    }
+  }
+  el('emailLink').onclick=run(async()=>{
+    const email=view.querySelector('[name=email]')
+    if(!email.reportValidity())return
+    await send('emailLink',{email:email.value})
+    status.textContent='If this is the organiser email, open the newest sign-in link in this browser.'
+  })
+  el('forgot').onclick=run(async()=>{
+    const email=view.querySelector('[name=email]')
+    if(!email.reportValidity())return
+    await send('recover',{email:email.value})
+    status.textContent='If this is the organiser email, check your inbox for a reset link.'
+  })
+  view.querySelector('form').onsubmit=run(async e=>{
+    const form=e.target
+    const details=Object.fromEntries(new FormData(form))
+    form.reset()
+    await send('login',details)
+    location.replace('dashboard')
+  })
+}
+let data,cohort,assignments,members,attempts,filtered
+const admin=(op,payload)=>send('admin/'+op,payload)
+const select=(name,options)=>`<select id="${name}" aria-label="${name}">${options.map(([id,text])=>`<option value="${esc(id)}">${esc(text)}</option>`).join('')}</select>`
+const weeks=[1,2,3,4,5,6]
+function showStandings(){
+  const rows=[]
+  for(const m of members.filter(m=>m.active)){
+    const best=new Map()
+    for(const a of attempts){
+      if(a.member!==m.id||a.status!=='completed')continue
+      const old=best.get(a.game)
+      if(!old||a.points>old.points||(a.points===old.points&&a.ms<old.ms))best.set(a.game,a)
+    }
+    if(!best.size)continue
+    const row={name:m.name,count:best.size,points:0,ms:0}
+    for(const a of best.values()){row.points+=a.points;row.ms+=a.ms}
+    rows.push(row)
+  }
+  const compare=(a,b)=>b.points-a.points||a.ms-b.ms
+  rows.sort(compare)
+  let rank=0
+  el('standings').innerHTML=rows.length?`<table aria-label="Overall leaderboard">
+    <thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Games</th><th>Time (s)</th></tr></thead>
+    <tbody>${rows.map((r,i)=>{
+      if(!i||compare(r,rows[i-1]))rank=i+1
+      return `<tr><td>${rank}</td><td>${esc(r.name)}</td><td>${r.points} / 1,200</td><td>${r.count}/12</td><td>${(r.ms/1000).toFixed(2)}</td></tr>`
+    }).join('')}</tbody></table>`:'<p>Rankings appear after the first completed game.</p>'
+}
+function dashboard(){
+  cohort=data.cohorts[0]?.id
+  view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
+    ${cohort?`<section class="box"><div class="row"><h3>Overall leaderboard</h3><button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
+    <details class="box"><summary>Manage games · India time</summary><p>Choose an opening date or unlock now. Unfinished games stay open until you lock them. Completed games stay locked.</p><div id="schedule"></div></details>
+    <h3>Participants</h3>
+    <p class="small">Players sign in on the <a href="../" target="_blank" rel="noopener">shared game page</a>.</p>
+    <div id="metrics"></div><div class="filters"><input type="search" id="search" placeholder="Search names" aria-label="Search names">
+    ${select('week',[['','All weeks'],...weeks.map(w=>[w,'Week '+w])])}
+    ${select('game',[['','All games'],...assignmentsForGroup().map(a=>[a.game,a.title])])}
+    ${select('completion',[['','All statuses'],['complete','Completed'],['pending','Pending'],['revoked','Revoked']])}
+    <button id="csv">Export CSV</button></div>
+    <div class="scroll" id="table"></div><div class="scroll" id="history"></div>`:`
+    <section class="box"><form id="new">
+    <label>Start date (India time)<input type="date" name="starts" required value="${date()}"></label>
+    <button class="primary">Set start date</button></form></section>`}`
+  el('logout').onclick=run(async()=>{await admin('logout');location.replace('login')})
+  if(!cohort){
+    el('new').onsubmit=run(async e=>{
+      await admin('cohort',{name:'ReMind Play',starts:e.target.elements.starts.value})
+      await load()
+    })
+    return
+  }
+  el('refresh').onclick=run(load)
+  members=data.members.filter(m=>m.cohort===cohort)
+  assignments=assignmentsForGroup()
+  attempts=data.attempts.filter(t=>members.some(m=>m.id===t.member))
+  showStandings()
+  el('schedule').innerHTML=assignments.map((a,i)=>{
+    const open=a.enabled&&a.date&&a.date<=date()
+    const upcoming=a.enabled&&a.date>date()
+    const label=open?'Open':upcoming?'Scheduled':a.enabled?'Closed':'Locked'
+    return `<form data-index="${i}">
+      <div><strong>Week ${a.week} · ${esc(a.title)}</strong><br><small>${label}</small></div>
+      <input type="date" aria-label="Opening date for ${esc(a.title)}" name="release" value="${a.date||''}">
+      <button value="save">Save date</button>
+      <button class="primary" value="${open||upcoming?'lock':'unlock'}">${open||upcoming?'Lock':'Unlock now'}</button>
+    </form>`
+  }).join('')
+  el('schedule').onsubmit=run(async e=>{
+    const f=e.target
+    const a=assignments[f.dataset.index]
+    const action=e.submitter?.value||'save'
+    const day=action==='unlock'?date():action==='lock'?a.date:f.elements.release.value
+    if(!day||action==='save'&&day<date())throw Error('Choose today or a future date.')
+    await admin('assign',{cohort,game:a.game,release:day+'T00:00:00+05:30',enabled:action!=='lock'})
+    await load()
+    el('schedule').parentNode.open=true
+    status.textContent=action==='save'?'Game date saved':action==='lock'?'Game locked':'Game unlocked'
+  })
+  for(const id of ['search','week','game','completion'])el(id).oninput=render
+  el('csv').onclick=download
+  render()
+}
+const assignmentsForGroup=()=>data.assignments.filter(a=>a.cohort===cohort)
+const completed=(m,a)=>attempts.some(t=>t.member===m.id&&t.game===a.game&&t.status==='completed')
+const eligible=()=>assignments.filter(a=>a.eligible||members.some(m=>completed(m,a)))
+const percent=(n,d)=>d?Math.round(100*n/d)+'%':'—'
+function render(){
+  const active=members.filter(m=>m.active)
+  const count=list=>active.reduce((n,m)=>n+list.filter(a=>completed(m,a)).length,0)
+  const due=eligible()
+  const total=active.length*due.length
+  const done=count(due)
+  const stats=[['Registered',members.length],['Access enabled',active.length],['Played',active.filter(m=>attempts.some(t=>t.member===m.id)).length],
+    ['Assigned',active.length*assignments.filter(a=>a.enabled).length],['Released',total],['Completed',done],['Pending',total-done],['Participation',percent(done,total)]]
+  el('metrics').innerHTML=stats.map(([label,value])=>`<div>${label}<strong>${value}</strong></div>`).join('')
+  const scope=due.filter(a=>(!el('week').value||a.week===+el('week').value)&&(!el('game').value||el('game').value===a.game))
+  const filter=el('completion').value
+  filtered=members.filter(m=>m.name.toLowerCase().includes(el('search').value.toLowerCase())&&(!filter||
+    (filter==='revoked'?!m.active:m.active&&scope.some(a=>completed(m,a)===(filter==='complete')))))
+  const cell=(m,w)=>{
+    const list=scope.filter(a=>a.week===w)
+    return list.length?list.filter(a=>completed(m,a)).length+'/'+list.length:'—'
+  }
+  el('table').innerHTML=`<table><thead><tr><th>Participant</th>${weeks.map(w=>`<th>Week ${w}</th>`).join('')}<th>Overall</th><th>Access</th></tr></thead>
+  <tbody>${filtered.map((m,i)=>`<tr><td><button data-history="${i}">${esc(m.name)}</button></td>${weeks.map(w=>`<td>${cell(m,w)}</td>`).join('')}
+  <td>${percent(due.filter(a=>completed(m,a)).length,due.length)}</td>
+  <td>${!m.active?'Revoked':m.joined?'Joined':'Pending'} ${m.active?`<button data-revoke="${i}">Revoke</button>`:''}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><th>Overall</th>${weeks.map(w=>{const list=scope.filter(a=>a.week===w);return '<td>'+percent(count(list),active.length*list.length)+'</td>'}).join('')}<td>${percent(done,total)}</td><td></td></tr></tfoot></table>`
+  el('history').replaceChildren()
+  el('table').onclick=run(async e=>{
+    const d=e.target.dataset
+    if(d.history!==undefined){
+      const m=filtered[d.history]
+      el('history').innerHTML=`<h3>${esc(m.name)} · Attempts</h3><table><thead><tr><th>Game</th><th>Started</th><th>Status</th><th>Finished</th><th>Points</th></tr></thead><tbody>${attempts.filter(t=>t.member===m.id).map(t=>`<tr><td>${esc(t.game)}</td><td>${fmt(t.started)}</td><td>${t.status}</td><td>${t.finished?fmt(t.finished):'—'}</td><td>${t.points??'—'}</td></tr>`).join('')}</tbody></table>`
+      el('history').scrollIntoView()
+    }else if(d.revoke!==undefined&&confirm('Sign this member out and disable their access?')){
+      await admin('revoke',{member:filtered[d.revoke].id})
+      await load()
+    }
+  })
+}
+function download(){
+  const rows=[['Name','Week','Game','Attempts','Completion','Last completion UTC','Points out of 100']]
+  for(const m of filtered)for(const a of eligible()){
+    if(el('week').value&&+el('week').value!==a.week||el('game').value&&el('game').value!==a.game)continue
+    const runs=attempts.filter(t=>t.member===m.id&&t.game===a.game)
+    const saved=runs.filter(t=>t.finished)
+    if(el('completion').value==='complete'&&!saved.length||el('completion').value==='pending'&&saved.length)continue
+    rows.push([m.name,a.week,a.title,runs.length,saved.length?'Completed':'Pending',saved.map(t=>t.finished).sort().at(-1)||'',saved.length?Math.max(...saved.map(t=>t.points)):''])
+  }
+  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}))
+  a.download='participation.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+async function load(){data=await admin('report');dashboard()}
+function recovery(){
+  const hash=new URLSearchParams(location.hash.slice(1))
+  history.replaceState(null,'',location.pathname)
+  const access=hash.get('access_token')
+  if(access&&['magiclink','signup','email'].includes(hash.get('type'))){
+    login()
+    return run(async()=>{
+      try{await send('verifyLink',{access})}
+      catch{throw Error('This sign-in link is invalid or expired. Request a new one.')}
+      location.replace('dashboard')
+    })()
+  }
+  if(!access||hash.get('type')!=='recovery'){
+    login()
+    status.textContent='This link is invalid or expired. Enter your email and select Forgot password.'
+    return
+  }
+  view.innerHTML=`<form class="panel login"><h1>Reset password</h1>
+    <label>New password (12–72 characters)<input type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+    <label>Repeat password<input type="password" autocomplete="new-password" required></label>
+    <button class="primary">Save password</button></form>`
+  view.querySelector('form').onsubmit=run(async e=>{
+    const [first,second]=e.target.querySelectorAll('input')
+    if(first.value!==second.value)throw Error('Passwords do not match.')
+    try{await send('reset',{access,password:first.value})}
+    catch{throw Error('Could not reset. Try a different password or request a fresh link from the sign-in page.')}
+    login()
+    status.textContent='Password saved. Sign in with your new password.'
+  })
+}
+if(location.pathname.endsWith('/login')&&location.hash)recovery()
+else if(location.pathname.endsWith('/login'))login()
+else run(load)()

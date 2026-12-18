@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" preserveAspectRatio="none">
+<defs>
+<linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".39" stop-color="white"/></linearGradient>
+<mask id="m"><path fill="url(#fade)" d="M0 0H700V310H0z"/></mask>
+<g id="leaf"><path d="M0 0Q-20-37 1-76Q20-37 0 0"/></g>
+<g id="sprig"><path stroke="currentColor" fill="none" stroke-width="3" d="M0 0Q-20-100 0-220"/><use href="#leaf" y="-191"/><use href="#leaf" transform="translate(-6 -163) rotate(-38)"/><use href="#leaf" transform="translate(-8 -125) rotate(35)"/><use href="#leaf" transform="translate(-10 -95) rotate(-53)"/><use href="#leaf" transform="translate(-7 -60) rotate(48)"/></g>
+<filter id="grain"><feTurbulence baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<g mask="url(#m)">
+<circle cx="434" cy="131" r="86" fill="#ffce94"/>
+<path fill="#fad2bb" d="M0 167Q125 73 260 143T513 133T700 92V310H0"/>
+<path fill="#edab96" d="M0 188Q152 114 285 175C427 243 504 95 700 121V310H0"/>
+<path fill="#cf7c78" d="M0 214Q118 136 277 198T534 181T700 136V310H0"/>
+<path fill="#ffe2c4" d="M0 228H700V310H0z"/>
+<path fill="#fff4cf" d="M394 231h89l-67 5 40 4-60 3 31-4-44-4zM375 250h100l-73 3zM415 259h65l-50 3z"/>
+<path fill="#a35464" d="M0 179Q179 181 365 239L183 249Q312 251 405 310H0M700 157Q596 160 477 230L700 240"/>
+<path fill="#723851" d="M700 197Q612 243 456 265Q540 271 575 279L382 310H700M0 234Q205 214 353 310H0"/>
+<g fill="none" stroke="#713348" stroke-linecap="round" stroke-width="2.7"><path d="M274 86q10-2 17 6q3-10 14-12M323 62q8-1 13 5q3-7 11-9M320 106q7-1 11 4q3-6 10-8"/></g>
+<g color="#49263f" fill="currentColor"><use href="#sprig" transform="translate(642 345) rotate(13) scale(1.14)"/><use href="#sprig" transform="translate(634 331) rotate(-28) scale(.82)"/><use href="#sprig" transform="translate(583 335) rotate(-57) scale(.62)"/><use href="#sprig" transform="translate(177 340) rotate(-19) scale(.54)"/></g>
+<use href="#sprig" fill="#e49179" color="#e49179" transform="translate(650 352) rotate(38) scale(.73)"/>
+<path filter="url(#grain)" opacity=".14" d="M0 0H700V310H0z"/>
+</g></svg>

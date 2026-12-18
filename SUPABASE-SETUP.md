@@ -1,0 +1,26 @@
+# Connect ReMind Play
+
+1. Open a new, empty Supabase project. In SQL Editor choose New query, paste the complete contents of [the migration](supabase/migrations/202612170001_remind.sql) and select Run once. Success with no rows is expected. In Table Editor select the remind_private schema to inspect the tables. Leave this schema private.
+2. In Authentication → Users choose Add user → Create new user. Use your own email, a unique password and Auto Confirm User. Copy the user UID for ADMIN_USER_ID. Disable public signups in Auth settings for this dedicated project. The server creates player accounts via Supabase Auth.
+3. Get SUPABASE_URL from Connect and SUPABASE_SECRET_KEY from Project Settings → API Keys → Secret keys. Use the sb_secret_ key only on the server. Never put it in chat, browser code, screenshots or Git.
+4. Use Node 24.5 or newer and run `npm ci`. Set variables from .env.example in the server's private environment. For local development you can instead use a private file outside the web root and run `node --use-env-proxy --env-file=/absolute/path/to/private.env server/main.js`. With injected variables run `npm start`. Leave LOCAL_TEST unset.
+5. Open http://127.0.0.1:3001/remind/play/admin/ and sign in with the account from step 2. Set the start date if prompted and unlock a game. Open /remind/play/ in another browser profile, create a player account, play one game, reload and verify the dashboard. Check the overall leaderboard with two test members.
+6. For shared access host the Node server behind HTTPS and set APP_ORIGIN to its exact public origin without a trailing slash. Set HOST to 0.0.0.0 if required by the host. Use one running instance because admin sessions and rate limits are in memory. Restarts require admin sign-in again. Supabase stores data and handles admin authentication. It does not host the Node app.
+
+## Pilot checks
+
+Run `npm test` and `python3 tests/pilot.py` with Chromium and Python Playwright installed. These use local PostgreSQL-compatible storage. Repeat the test with synthetic participants on the hosted project before inviting real people. Confirm access controls, recovery, retention and deletion procedures. Avoid medical information. Keep CSV exports private. Share the same /remind/play/ address with all participants. Anyone who can open the hosted page can register and see the leaderboard. Players choose a unique display name and password. Supabase stores a generated login alias ending in @remind.invalid per member. These accounts have no email recovery. Existing signed-in players should set their password before leaving. One attempt is enforced per account, so using another name creates a separate record. Server elapsed time includes pauses and network delay.
+
+## One play per participant and game
+
+Only completion locks a game across all levels. Leaving or refreshing allows a fresh start with a new timer. Submitting a saved result again is safe. Existing duplicate completions are retained and the best result counts once. The single-server guard uses the participant's one active session and checks saved progress on every start. Apply migration 005 for database enforcement. The offline demo is separate and allows practice.
+
+## Calendar and scoring update
+
+For an existing installation run migrations 003, 004 and 005 in order in Supabase SQL Editor. All three can be reapplied. Migration 004 preserves historical attempts and rescales pre-rollout results in the leaderboard view. The application also converts those historical scores in its reports. New scores are stored out of 100. The rollout boundary for this project is 2026-12-18 11:04 UTC.
+
+Under Manage games choose a date and save each game separately. Lock stops new starts. Unlock now sets today’s date. Only releases saved at midnight in Asia/Kolkata are considered scheduled. Legacy UTC defaults stay locked. Games remain open from the selected date until manually locked. Changing dates never resets a completion.
+
+## Organiser access
+
+In Supabase Authentication URL Configuration, allow the exact APP_ORIGIN followed by /remind/play/admin/login. The sign-in form can request a Supabase magic link for the confirmed organiser only. Keep the default Supabase magic link email template using ConfirmationURL. Email delivery limits still apply. Open the link in a browser with access to the private preview. The server verifies the Supabase account before issuing a one-hour organiser session. Password login remains available under Use a password.
