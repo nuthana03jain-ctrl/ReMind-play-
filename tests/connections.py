@@ -45,7 +45,7 @@ async def run(browser,i):
         assert row[4] in await p.inner_text('main')
         await click('next')
     assert str(82 if i%2 else 100)+' points' in await p.inner_text('.summary')
-    await click('board')
+    await click('exit')
     assert await p.inner_text('tbody td:nth-child(2)')==f'Player {i}'
     assert not errors,errors
     await p.close()

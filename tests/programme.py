@@ -15,12 +15,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
     for week in range(1,7):
         page.click(f'[data-action="week:{week}"]')
         assert not page.locator('.programme .day > span').count()
-        assert page.locator('.programme .day > h3').all_text_contents()==['Video 1','Video 2','Worksheet']
+        assert page.locator('.programme .video-day h3').all_text_contents()==['Video 1','Video 2']
         for offset in range(2):
             assert page.locator(f'.programme .day:nth-child({2+2*offset}) [data-action="open:{2*(week-1)+offset}"]').count()==1
-        assert page.locator('.library article').count()==2
+        assert page.locator('.library article').count()==4
+        assert page.locator('.board table').is_visible()
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
         page.click('[data-action=worksheet]')
+        assert not page.locator('.board').count()
         assert page.locator('.exercise').count()==3
         assert f'Week {week}' in page.inner_text('.sheet').title()
         assert page.pdf(format='A4').startswith(b'%PDF')

@@ -86,9 +86,8 @@ try:
         click('retry')
         assert '100 points' in p.inner_text('.summary')
         assert p.locator('main button').count()==1
-        click('board')
-        assert 'Mira' in p.inner_text('tbody')
         click('exit')
+        p.wait_for_selector('.board tbody td:text("Mira")')
         click('signout')
         p.fill('[name=name]','Mira')
         p.fill('[name=password]',key)

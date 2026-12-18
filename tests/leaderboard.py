@@ -9,7 +9,9 @@ with sync_playwright() as pw:
     page.goto("http://127.0.0.1:3000/remind/play/")
     def click(action):
         page.locator(f'[data-action="{action}"]').click()
-    for name,seconds,wrong in [('A',8,0),('B',6,0),('C',4,1),('B',9,0)]:
+    for name,seconds,wrong in [('A',8,0),('B',6,0),('C',4,1)]:
+        page.evaluate("name=>localStorage.setItem('remind-player-v1',name)",name)
+        page.reload()
         click('week:3')
         click('open:4')
         page.locator('.mode-list label').nth(1).click()
@@ -23,11 +25,10 @@ with sync_playwright() as pw:
             page.evaluate('(s)=>window.now+=s*1000/6',seconds)
             click('answer:'+str(options.index(str(count))))
             click('next')
-        click('board')
-        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         click('exit')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.reload()
-    click('board')
+    page.wait_for_selector('.board tbody tr')
     assert page.locator('.board select').count()==0
     assert page.locator('tbody td:nth-child(2)').all_text_contents()==['B','A','C']
     assert page.locator('tbody td:nth-child(3)').all_text_contents()==['100','100','91']
@@ -43,7 +44,7 @@ with sync_playwright() as pw:
       localStorage.setItem(key,JSON.stringify(entries))
     }''')
     page.reload()
-    click('board')
+    page.wait_for_selector('.board tbody tr')
     assert page.locator('tbody tr').all_text_contents()
     assert page.locator('tbody td:first-child').all_text_contents()==['1','2','2','4']
     assert page.locator('tbody tr').first.locator('td').all_text_contents()==['1','A','200','2/12','25.00 s']

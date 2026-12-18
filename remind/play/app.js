@@ -122,25 +122,32 @@ function overallStandings(){
     return {name,points,ms,count:best.size}
   }).sort(compare)
 }
-function leaderboard(){
-  if(online)return request('Loading standings…',()=>api('board'),rows=>{results=rows;renderBoard()})
-  renderBoard()
-}
-function renderBoard(){
-  game=null
+let boardRequest,boardUpdated=0
+async function leaderboard(){
+  const target=app.querySelector('.board-body')
+  if(!target)return
+  if(online&&Date.now()-boardUpdated>15000){
+    try{
+      boardRequest??=api('board').finally(()=>{boardRequest=null})
+      const rows=await boardRequest
+      if(!target.isConnected)return
+      results=rows
+      boardUpdated=Date.now()
+    }catch{
+      target.innerHTML=button('Retry leaderboard','board')
+      return
+    }
+  }
   const rows=overallStandings()
   let rank=0
-  show(`<section class="panel board">${button('← Activities','exit')}
-    <h1>Overall leaderboard</h1>
-    <strong>All 6 weeks · ${games.length} games · 1,200 points</strong>
-    <p class="small">${online?'Each completed game counts once.':'Each completed game counts once.'} Faster combined time breaks ties.</p>
+  target.innerHTML=`<div class="scores">
     <table aria-label="Overall standings"><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
     <tbody>${rows.map((r,i)=>{
       if(!i||compare(rows[i-1],r))rank=i+1
       return `<tr class="${r.name.toLowerCase()===player.toLowerCase()?'current':''}"><td>${rank}</td><td>${r.name}</td><td>${r.points}</td><td>${r.count}/${games.length}</td><td>${duration(r.ms)}</td></tr>`
-    }).join('')}</tbody></table>
+    }).join('')}</tbody></table></div>
     ${rows.length?'':'<p>Finish a game to add your first result.</p>'}
-    <p class="small">${online?'Each game is worth up to 100 points at any difficulty.':'Demo · Only results saved on this browser are included.'}</p></section>`)
+    <p class="small">${online?'Faster total time breaks ties.':'Practice scores on this browser only.'}</p>`
 }
 
 const app=document.querySelector('main'), dialog=document.querySelector('dialog')
@@ -259,15 +266,23 @@ function home(){
   show(`<section class="hero">${online?"":'<p class="small"><strong>Practice mode</strong> · Scores stay on this browser and won’t count toward the shared leaderboard.</p>'}<div class="eyebrow">Week ${week} of 6</div><h1>${lesson.title}</h1>
   <p>Two videos, two games and a worksheet over five days.</p>
   <div class="progress"><div class="row"><strong>Game progress</strong><span>${done} of 12 completed</span></div>${bar(done,12)}</div></section>
-  <div class="section row"><h2>Weekly activities</h2>${button('Leaderboard','board','board-link')}</div>
+  <div class="overview"><div class="activities">
+  <div class="section row"><h2>Weekly activities</h2></div>
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
   <section aria-label="Week ${week}" class="library programme">
     ${lesson.videos.map((video,i)=>`
-      <div class="day"><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</div>
+      <div class="day video-day"><article><h3>Video ${i+1}</h3>${video?`<a href="${video}">Watch video →</a>`:'<small>Coming soon</small>'}</article></div>
       <div class="day game-day">${card(games[start+i],start+i)}</div>`).join('')}
     <div class="day"><h3>Worksheet</h3>${button('Open worksheet','worksheet')}</div>
   </section>
+  </div>
+  <aside class="board" aria-label="Overall leaderboard">
+    <h2>Overall leaderboard</h2>
+    <p class="small">All six weeks · 1,200 points</p>
+    <div class="board-body" aria-live="polite">Loading standings…</div>
+  </aside></div>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
+  leaderboard()
 }
 function intro(i){
   if(records[games[i].id]==='Completed')return home()
@@ -384,10 +399,12 @@ function confirmFinish(data){
   playing=false
   celebrate()
   const summary=online?`<p class="summary">${player}, you earned ${data.points} points!</p>`:saveRun()
+  boardUpdated=0
+  boardRequest=null
   track('game_completed')
   show(`<section class="panel"><div class="eyebrow">${online?'Result saved':'Demo activity completed'}</div><h1>Wonderful work!</h1>
   <p>You took a little time for your mind today.</p><b>${game.title} · ${total} ${game.id==='mystery-room'?'clues collected':game.id==='memory-flip'?'pairs found':game.id==='spot-the-difference'?'differences found':'rounds played'}</b>
-  ${summary}<div class="actions">${online?primary('View leaderboard','board'):button('Leaderboard','board')+primary('Return to activities','exit')}</div></section>`)
+  ${summary}<div class="actions">${primary('Return to activities','exit')}</div></section>`)
 }
 function solved(){
   if(game.id!=='number-rush')recordSuccess(!state.retried)
