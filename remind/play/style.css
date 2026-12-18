@@ -390,3 +390,14 @@ body .password-wrap button.eye,.access .credentials .password-wrap button.eye,.a
 #schedule-result{margin:12px 0 0;padding:10px 14px;border-radius:12px;font-size:15px;font-weight:600;background:#f7efeb;color:var(--wine)}
 #schedule-result[data-state=success]{background:#e4eee5;color:#215340}
 #schedule-result[data-state=error]{background:#ffebe8;color:#902b30}
+
+.progress-link{display:flex;justify-content:flex-end;margin:0 0 12px}
+.progress-link .board-link{background:#712440;color:white;border:0;padding:10px 20px;font-size:16px}
+.overview .board{scroll-margin-top:88px}
+.period{display:flex;background:#f1eaf7;border-radius:24px;padding:4px;margin:16px 6px}
+.period button{flex:1;border:0;background:transparent;color:#563977;font-size:16px;min-height:44px}
+.period button[aria-pressed=true]{background:#644888;color:white}
+.board .progress{background:#fcf0e8;padding:14px;border-radius:16px;text-align:left;font-size:15px}
+.board .progress .row{margin:10px 0 4px;font-size:14px;gap:4px}
+.board .initial{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#563977;background:#eee5fa}
+.board td:nth-child(2){overflow-wrap:anywhere;white-space:normal}

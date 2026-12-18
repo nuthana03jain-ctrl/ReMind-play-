@@ -149,6 +149,10 @@ try:
         admin.wait_for_selector('td:has-text("1/1")')
         admin.wait_for_selector('#standings td:text("Mira")')
         assert '100 / 1,200' in admin.inner_text('#standings')
+        admin.select_option("#progress-week","4")
+        assert "100 / 200" in admin.inner_text("#standings")
+        admin.select_option("#progress-week","1")
+        assert "Mira" not in admin.inner_text("#standings")
         admin.click('[data-history]')
         assert 'completed' in admin.inner_text('#history')
         with admin.expect_download() as download:

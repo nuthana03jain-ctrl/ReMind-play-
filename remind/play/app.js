@@ -102,11 +102,11 @@ function saveRun(){
   }
   return `<p class="summary">${player}, you earned ${points} points!</p>`
 }
-function overallStandings(){
+function overallStandings(scope){
   const players=new Map()
   for(const run of results){
     const name=safeName(run.player)
-    if(!name||!games.some(g=>g.id===run.id))continue
+    if(!name||!scope.some(g=>g.id===run.id))continue
     const key=name.toLowerCase()
     if(!players.has(key))players.set(key,{name,best:new Map()})
     const {best}=players.get(key)
@@ -122,7 +122,7 @@ function overallStandings(){
     return {name,points,ms,count:best.size}
   }).sort(compare)
 }
-let boardRequest,boardUpdated=0
+let weekly=false,boardRequest,boardUpdated=0
 async function leaderboard(){
   const target=app.querySelector('.board-body')
   if(!target)return
@@ -134,20 +134,23 @@ async function leaderboard(){
       results=rows
       boardUpdated=Date.now()
     }catch{
-      target.innerHTML=button('Retry leaderboard','board')
+      target.innerHTML=button('Retry','board')
       return
     }
   }
-  const rows=overallStandings()
-  let rank=0
-  target.innerHTML=`<div class="scores">
-    <table aria-label="Overall standings"><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
-    <tbody>${rows.map((r,i)=>{
-      if(!i||compare(rows[i-1],r))rank=i+1
-      return `<tr class="${r.name.toLowerCase()===player.toLowerCase()?'current':''}"><td>${rank}</td><td>${r.name}</td><td>${r.points}</td><td>${r.count}/${games.length}</td><td>${duration(r.ms)}</td></tr>`
-    }).join('')}</tbody></table></div>
-    ${rows.length?'':'<p>Finish a game to add your first result.</p>'}
-    <p class="small">${online?'Faster total time breaks ties.':'Practice scores on this browser only.'}</p>`
+  const scope=weekly?games.slice((week-1)*2,week*2):games
+  const rows=overallStandings(scope)
+  const done=scope.filter(g=>records[g.id]==='Completed').length
+  const label=weekly?'Week '+week:'All six weeks'
+  const mine=rows.find(r=>r.name.toLowerCase()===player.toLowerCase())
+  target.innerHTML=`<div class="progress">
+    <strong>${label} · ${weekly?'200':'1,200'} points possible</strong>
+    <div class="row"><span>${done} of ${scope.length} games completed</span><strong>${mine?.points??0} pts</strong></div>
+    ${bar(done,scope.length)}</div>
+    <div class="scores"><table aria-label="${label} progress"><thead><tr><th aria-label="Initial"></th><th>Name</th><th>Points</th><th>Games</th><th>Time</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr class="${r===mine?'current':''}"><td><span class="initial" aria-hidden="true">${Array.from(r.name)[0].toUpperCase()}</span></td><td>${r.name}</td><td>${r.points}</td><td>${r.count}/${scope.length}</td><td>${duration(r.ms)}</td></tr>`).join('')}</tbody></table></div>
+    ${rows.length?'':'<p>No games completed yet.</p>'}
+    ${online?'':'<p class="small">Practice scores on this browser only.</p>'}`
 }
 
 const app=document.querySelector('main'), dialog=document.querySelector('dialog')
@@ -302,10 +305,9 @@ function home(){
   confetti.replaceChildren()
   playing=false
   game=null
-  const done=games.filter(g=>records[g.id]==='Completed').length
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero"><div class="eyebrow">Week ${week} of 6</div>
+  show(`<div class="progress-link">${button("Our Progress ↓","jumpProgress","board-link")}</div><section class="hero"><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">
@@ -318,13 +320,15 @@ function home(){
     <div class="day"><h3>Worksheet</h3>${resourceLabel(5)||button('Open worksheet','worksheet')}</div>
   </section>
   </div>
-  <aside class="board" aria-label="Overall leaderboard">
-    <h2>Overall leaderboard</h2>
-    <p class="small">All six weeks · 1,200 points</p>
-    <div class="progress"><div class="row"><strong>Games completed</strong><span>${done} of 12</span></div>${bar(done,12)}</div>
+  <aside class="board" tabindex="-1" aria-label="Our Progress">
+    <h2>Our Progress</h2>
+    <div class="period" role="group" aria-label="Progress period">
+      ${button('Weekly','period:1','','aria-pressed="'+weekly+'"')}
+      ${button('All Time','period:0','','aria-pressed="'+!weekly+'"')}
+    </div>
     <div class="board-body" aria-live="polite">Loading standings…</div>
   </aside></div>
-  ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
+  ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">Our Progress shows your name, score and time to other players.</p>`:''}`)
   leaderboard()
 }
 function intro(i){
@@ -943,6 +947,17 @@ const actions={
     url.searchParams.set('week',n)
     if(url.protocol.startsWith('http'))history.replaceState(null,'',url)
     home();app.querySelector('[aria-pressed=true]').focus({preventScroll:true})},
+  jumpProgress:()=>{
+    const panel=app.querySelector('.board')
+    panel.focus({preventScroll:true})
+    panel.scrollIntoView({block:'start'})
+  },
+  period:n=>{
+    weekly=!!n
+    for(const item of app.querySelectorAll('.period button'))
+      item.setAttribute('aria-pressed',String(item.dataset.action==='period:'+n))
+    leaderboard()
+  },
   board:leaderboard,
   refresh:()=>location.reload(),open:intro,exit,start:()=>start(),restart:()=>start(true),
   flip:reveal,hide:()=>frame('<p>One object has been removed.</p><div class="actions">'+primary('Show remaining objects','show')+'</div>'),

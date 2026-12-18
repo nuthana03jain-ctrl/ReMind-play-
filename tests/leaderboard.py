@@ -46,7 +46,16 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_selector('.board tbody tr')
     assert page.locator('tbody tr').all_text_contents()
-    assert page.locator('tbody td:first-child').all_text_contents()==['1','2','2','4']
-    assert page.locator('tbody tr').first.locator('td').all_text_contents()==['1','A','200','2/12','25.00 s']
+    assert page.locator('tbody td:first-child').all_text_contents()==['A','B','D','C']
+    assert page.locator('tbody tr').first.locator('td').all_text_contents()==['A','A','200','2/12','25.00 s']
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    print('Overall ranking, ties, replays, multiple games and levels passed')
+    click('week:1')
+    click('jumpProgress')
+    assert page.locator('.board').evaluate('e=>e===document.activeElement')
+    click('period:1')
+    assert page.locator('.board tbody td:nth-child(3)').all_text_contents()==['100']
+    click('week:3')
+    assert page.locator('.board tbody td:nth-child(3)').all_text_contents()==['100','100','100','91']
+    click('period:0')
+    assert page.locator('.board tbody td:nth-child(3)').first.inner_text()=='200'
+    print('Weekly and all-time progress, ties and best scores passed')

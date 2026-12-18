@@ -65,11 +65,13 @@ const admin=(op,payload)=>send('admin/'+op,payload)
 const select=(name,options)=>`<select id="${name}" aria-label="${name}">${options.map(([id,text])=>`<option value="${esc(id)}">${esc(text)}</option>`).join('')}</select>`
 const weeks=[1,2,3,4,5,6]
 function showStandings(){
+  const selected=Number(el('progress-week').value)
+  const scope=new Set(assignments.filter(a=>a.week===selected).map(a=>a.game))
   const rows=[]
   for(const m of members.filter(m=>m.active)){
     const best=new Map()
     for(const a of attempts){
-      if(a.member!==m.id||a.status!=='completed')continue
+      if(a.member!==m.id||a.status!=='completed'||(selected&&!scope.has(a.game)))continue
       const old=best.get(a.game)
       if(!old||a.points>old.points||(a.points===old.points&&a.ms<old.ms))best.set(a.game,a)
     }
@@ -80,18 +82,17 @@ function showStandings(){
   }
   const compare=(a,b)=>b.points-a.points||a.ms-b.ms
   rows.sort(compare)
-  let rank=0
-  el('standings').innerHTML=rows.length?`<table aria-label="Overall leaderboard">
-    <thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Games</th><th>Time (s)</th></tr></thead>
-    <tbody>${rows.map((r,i)=>{
-      if(!i||compare(r,rows[i-1]))rank=i+1
-      return `<tr><td>${rank}</td><td>${esc(r.name)}</td><td>${r.points} / 1,200</td><td>${r.count}/12</td><td>${(r.ms/1000).toFixed(2)}</td></tr>`
-    }).join('')}</tbody></table>`:'<p>Rankings appear after the first completed game.</p>'
+
+  el('standings').innerHTML=rows.length?`<table aria-label="Our Progress">
+    <thead><tr><th>Player</th><th>Points</th><th>Games</th><th>Time (s)</th></tr></thead>
+    <tbody>${rows.map(r=>{
+      return `<tr><td>${esc(r.name)}</td><td>${r.points} / ${selected?'200':'1,200'}</td><td>${r.count}/${selected?2:12}</td><td>${(r.ms/1000).toFixed(2)}</td></tr>`
+    }).join('')}</tbody></table>`:'<p>No games completed yet.</p>'
 }
 function dashboard(){
   cohort=data.cohorts[0]?.id
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
-    ${cohort?`<section class="box"><div class="row"><h3>Overall leaderboard</h3><button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
+    ${cohort?`<section class="box"><div class="row"><h3>Our Progress</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
     <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
     <details class="box reminders"><summary>WhatsApp reminders</summary>
       <label>Activity<select id="reminder-activity"></select></label>
@@ -122,6 +123,7 @@ function dashboard(){
   members=data.members.filter(m=>m.cohort===cohort)
   assignments=assignmentsForGroup()
   attempts=data.attempts.filter(t=>members.some(m=>m.id===t.member))
+  el("progress-week").onchange=showStandings
   showStandings()
   const activities=[...assignments,...data.resources].sort((a,b)=>a.week-b.week||a.day-b.day)
   const choices=el('reminder-activity'),message=el('reminder-text')
