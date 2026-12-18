@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=e7aa908'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options

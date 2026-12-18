@@ -9,7 +9,7 @@ css=read('style.css').replace('photos/lake.webp',photos.pop('lake'))
 photos={k:v for k,v in photos.items() if k[0].isupper()}
 js='const photos='+json.dumps(photos)+'\n'+read('catalogue.js')+'\n'+read('app.js').split('\n',1)[1]
 js=re.sub(r'photos/\$\{(\w+)\}.webp',r'${photos[\1]}',js)
-html=read('index.html').replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>').replace('src="app.js">','>'+js)
+html=read('index.html').replace('<link rel="stylesheet" href="style.css?v=e7aa908">','<style>'+css+'</style>').replace('src="app.js?v=e7aa908">','>'+js)
 out=Path(sys.argv[1])
 html=html.replace("logo.svg","data:image/svg+xml;base64,"+b64encode((root/"logo.svg").read_bytes()).decode())
 out.write_text(html)

@@ -1,4 +1,4 @@
-import {mount} from './app.js'
+import {mount} from './app.js?v=e7aa908'
 const main=document.querySelector('main')
 async function api(op,body={}){
   let response
