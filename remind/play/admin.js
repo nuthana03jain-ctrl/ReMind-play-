@@ -1,3 +1,4 @@
+import {access} from './access.js'
 const view=document.querySelector('#view')
 const status=document.querySelector('#status')
 const el=id=>document.getElementById(id)
@@ -24,12 +25,14 @@ function run(fn){
   }
 }
 function login(){
-  view.innerHTML=`<form class="panel login"><h1>Organiser sign in</h1>
-    <label>Email<input type="email" name="email" autocomplete="username" required></label>
+  view.innerHTML=access(true,`<form class="panel login" method="post"><div><h1>Organiser sign in</h1>
+    <p>Manage game dates and follow participant progress.</p></div>
+    <label>Email address<input type="email" name="email" autocomplete="username" required></label>
     <button type="button" class="primary" id="emailLink">Email me a sign-in link</button>
     <details><summary>Use a password</summary>
     <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="primary">Sign in</button><button type="button" id="forgot">Forgot password?</button></details></form>`
+    <button class="primary">Sign in</button><button type="button" id="forgot">Forgot password?</button></details></form>`)
+  view.querySelector('.credentials').append(status)
   view.querySelector('[name=email]').onkeydown=e=>{
     if(e.key==='Enter'&&!view.querySelector('details').open){
       e.preventDefault()

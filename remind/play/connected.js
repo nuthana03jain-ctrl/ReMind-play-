@@ -1,3 +1,4 @@
+import {access} from './access.js'
 import {mount} from './app.js?v=remind-home'
 const main=document.querySelector('main')
 async function api(op,body={}){
@@ -42,18 +43,19 @@ else begin()
 function playerForm(mode='playerLogin',name=''){
   const setup=mode==='setPassword'
   const signIn=mode==='playerLogin'
-  const title=setup?'Set your password':signIn?'Player sign in':'Create your player account'
+  const title=setup?'Set your password':signIn?'Participant sign in':'Create your account'
   document.querySelector('#help').onclick=()=>alert('Use your display name and password each time you play. New players can create an account here.')
   document.querySelector('#brand').onclick=null
-  main.innerHTML=`<form method="post" class="panel player-access">
-    <h1>${title}</h1>
+  document.title=title+' · ReMind'
+  main.innerHTML=access(false,`<form method="post" class="panel player-access">
+    <div><h1>${title}</h1><p>${setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for the leaderboard.'}</p></div>
     <label>Display name<input name="name" autocomplete="username" maxlength="30" required ${setup?'readonly':''}></label>
     <label>Password<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
     ${signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
     <p role="alert"></p>
-    <button class="primary">${setup?'Save password':signIn?'Sign in':'Create account and play'}</button>
-    <button type="button">${setup?'Back to activities':signIn?'New player? Create account':'Already registered? Sign in'}</button>
-  </form>`
+    <button class="primary">${setup?'Save password':signIn?'Sign in':'Create account'}</button>
+    <button type="button">${setup?'Back to activities':signIn?'New to ReMind? Create account':'Already registered? Sign in'}</button>
+  </form>`)
   const form=main.querySelector('form')
   form.elements.name.value=name
   form.querySelector('[type=button]').onclick=()=>setup?location.reload():playerForm(signIn?'register':'playerLogin',form.elements.name.value)

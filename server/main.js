@@ -98,11 +98,11 @@ export function makeServer(db,origin){
           return stream.on('error',()=>res.destroy()).pipe(res)
         }
         const isPage=['admin/dashboard','admin/login',''].includes(file)
-        check(isPage||/^(app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
+        check(isPage||/^(access\.js|app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
         if(file.startsWith('photos/'))res.setHeader('Cache-Control','private, max-age=86400')
         const mime={js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}
         res.setHeader('Content-Type',isPage?'text/html; charset=utf-8':mime[file.split('.').pop()])
-        if(!file&&process.env.PRACTICE_PREVIEW==='1')return res.end(html)
+        if(!file&&process.env.PRACTICE_PREVIEW==='1'&&new URL(req.url,origin).searchParams.get('access')!=='participant')return res.end(html)
         if(!file)return res.end(html.replace('src="app.js','src="connected.js').replace('<html ','<html data-online="true" ').replace('Demo mode · Progress is stored on this browser only.','ReMind · Private participant access'))
         if(isPage)return res.end(await readFile(new URL('./admin.html',import.meta.url)))
         return res.end(await readFile(new URL('../remind/play/'+file,import.meta.url)))
