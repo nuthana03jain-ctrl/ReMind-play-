@@ -474,11 +474,15 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .programme .featured-video{background:#f7eef4}
 .programme article p{margin:6px 0 0}
 .programme article .meta{justify-content:flex-start;margin:10px 0 0;color:var(--muted);font-size:13px}
-.programme article small{color:#70525e;text-align:right;font-size:14px;font-weight:500;max-width:45%;flex-shrink:0}
-.programme article .done{color:#246247}
+.programme .activity-status{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;
+ width:202px;min-height:50px;padding:10px;border-radius:14px;font:600 15px/1.35 var(--sans);
+ background:#efedef;color:#59545b
+}
+.programme .activity-status.done{background:#def1e6;color:#215e44}
 .programme article .activity-action{
  display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;
- width:158px;min-height:50px;padding:12px;margin:0;border:1px solid #6b233e;border-radius:14px;
+ width:202px;min-height:50px;padding:12px;margin:0;border:1px solid #6b233e;border-radius:14px;
  background:var(--wine);color:white;font:600 15px/1.35 var(--sans);text-decoration:none;
  box-shadow:0 3px 7px #53143218,inset 0 1px #ffffff20;
 }
@@ -490,7 +494,6 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 }
 @media(max-width:620px){
  .programme .day article{flex-direction:column;align-items:stretch;gap:14px}
- .programme article .activity-action{width:100%}
- .programme article small{max-width:100%;text-align:left}
- .programme .day article:has(>small):not(.featured-video):not(:has(p)){flex-direction:row;align-items:center;flex-wrap:wrap}
+ .programme article .activity-action,.programme .activity-status{width:100%}
+ .programme .worksheet-day:has(.activity-status){flex-direction:column;align-items:stretch;gap:14px}
 }
