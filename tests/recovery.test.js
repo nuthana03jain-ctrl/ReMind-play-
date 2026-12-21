@@ -2,41 +2,71 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {supabase} from '../server/database.js'
 import {makeServer} from '../server/main.js'
-test('Recovery handles empty success, email limits and rejected delivery',async t=>{
-  const db=supabase({SUPABASE_URL:'https://example.supabase.co',ADMIN_USER_ID:'test',SUPABASE_SECRET_KEY:'mock'})
+import {randomUUID} from 'node:crypto'
+
+test('Owner can issue a one-use setup code, restrict delegation and revoke existing sessions',async t=>{
+  const owner={id:randomUUID(),email:'owner@example.org',email_confirmed_at:'today'}
+  const db=supabase({SUPABASE_URL:'https://example.supabase.co',ADMIN_USER_ID:owner.id,SUPABASE_SECRET_KEY:'mock'})
+  const request=global.fetch
+  let staff,code,password,delivered
+  const sessions=new Map()
+  db.organiserSession=async(value,id)=>value?sessions.set(id,value):sessions.get(id)||{}
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    const path=new URL(url).pathname.slice('/auth/v1/'.length)
+    const body=JSON.parse(opts.body||'{}')
+    if(path==='admin/users/'+owner.id)return Response.json(owner)
+    if(path==='admin/users'&&opts.method==='GET')return Response.json({users:staff?[owner,staff]:[owner]})
+    if(path==='admin/users'){
+      staff={id:randomUUID(),app_metadata:body.app_metadata,email:body.email,email_confirmed_at:'today'}
+      return Response.json(staff)
+    }
+    if(path==='admin/users/'+staff?.id){
+      if(body.password)password=body.password
+      Object.assign(staff.app_metadata,body.app_metadata)
+      return Response.json(staff)
+    }
+    if(path==='recover'){delivered=body.email;return new Response(null,{status:204})}
+    if(path==='admin/generate_link'){
+      assert.equal(body.type,'recovery')
+      assert.equal(body.email,staff.email)
+      code='018276'
+      return Response.json({email_otp:code})
+    }
+    if(path==='verify'&&body.token===code&&body.email===staff.email){
+      code=null
+      return Response.json({user:staff})
+    }
+    if(path==='token'){
+      if(body.email===owner.email&&body.password==='owner-test')return Response.json({user:owner})
+      if(body.email===staff?.email&&body.password===password)return Response.json({user:staff})
+    }
+    return Response.json({},{status:400})
+  })
   const origin='https://test.example'
   const server=makeServer(db,origin)
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
-  const request=global.fetch
-  let result
-  t.mock.method(global,'fetch',async url=>url.includes('/admin/users/')?Response.json({email:'admin@example.org'}):result)
-  for(const [status,code,expected] of [[204,null,/ok/],[429,'over_email_send_rate_limit',/paused/],[403,'email_address_not_authorized',/SMTP/]]){
-    result=code?Response.json({error_code:code},{status}):new Response(null,{status})
-    const res=await request('http://127.0.0.1:'+server.address().port+'/remind/play/api/recover',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'admin@example.org'})})
-    assert.match(await res.text(),expected)
+  async function call(op,body={},cookie='',status=200){
+    const res=await request('http://127.0.0.1:'+server.address().port+'/remind/play/api/'+op,{method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)})
+    assert.equal(res.status,status,op)
+    return {cookie:res.headers.get('set-cookie')?.split(';')[0],data:await res.json()}
   }
-})
-test('Sign-in links are restricted to the confirmed organiser',async t=>{
-  const db=supabase({SUPABASE_URL:'https://example.supabase.co',ADMIN_USER_ID:'organiser',SUPABASE_SECRET_KEY:'mock'})
-  const user={id:'organiser',email:'owner@example.org',email_confirmed_at:'2025-01-01'}
-  const calls=[]
-  t.mock.method(global,'fetch',async(url,options)=>{
-    if(url.includes('/otp?')){
-      calls.push([new URL(url).searchParams.get('redirect_to'),JSON.parse(options.body)])
-      return new Response(null,{status:204})
-    }
-    return Response.json(user)
-  })
-  const redirect='https://test.example/remind/play/admin/login'
-  await db.emailLink('other@example.org',redirect)
-  assert.equal(calls.length,0)
-  await db.emailLink(user.email,redirect)
-  assert.deepEqual(calls,[[redirect,{email:user.email,create_user:false}]])
-  assert.equal(await db.verifyLink('mock'),true)
-  user.id='different'
-  assert.equal(await db.verifyLink('mock'),false)
-  user.id='organiser'
-  user.email_confirmed_at=null
-  assert.equal(await db.verifyLink('mock'),false)
+  const ownerLogin={username:'nuthana',password:'owner-test'}
+  const a=(await call('login',ownerLogin)).cookie
+  await call('ownerRecovery',{username:'nuthana'})
+  assert.equal(delivered,owner.email)
+  const user={username:'priya'}
+  const setup=await call('admin/staffCode',user,a)
+  const details={...user,code:setup.data.code,password:'test-long-password'}
+  await call('resetOrganiser',details)
+  await call('resetOrganiser',details,'',400)
+  const b=(await call('login',details)).cookie
+  await call('admin/staffCode',user,b,403)
+  await call('admin/team',{},b,403)
+  await call('admin/disableStaff',{id:staff.id},b,403)
+  assert.equal((await call('admin/team',{},a)).data.length,1)
+  await call('admin/disableStaff',{id:staff.id},a)
+  await call('admin/team',{},b,401)
+  await call('login',details,'',401)
+  await call('admin/team',{},a)
 })

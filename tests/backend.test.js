@@ -21,8 +21,8 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
    return {data,cookie:res.headers.get('set-cookie')?.split(';')[0]}
  }
  await call('admin/report',{},'',401)
- await call('login',{email:'test',password:'wrong'},'',401)
- const admin=(await call('login',{email:'test',password:secret})).cookie
+ await call('login',{username:'nuthana',password:'wrong'},'',401)
+ const admin=(await call('login',{username:'nuthana',password:secret})).cookie
  const manage=async(op,p)=> (await call('admin/'+op,p,admin)).data
  const cohort=(await manage('cohort',{name:'Pilot',starts:'2020-01-01'})).id
  async function add(i,group=cohort){
@@ -111,6 +111,7 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
  const member=players[0].id
  await call('admin/resetCode',{member},returned,401)
  const {code}=await manage('resetCode',{member})
+ assert.match(code,/^\d{12}$/)
  await call('me',{},returned,403)
  const change={...account,code,password:randomUUID()}
  await call('resetPlayer',{...change,name:'Player 1'},'',400)

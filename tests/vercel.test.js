@@ -17,7 +17,7 @@ test('organiser access and logout across separate function instances',async t=>{
   const a=await instance(),b=await instance()
   assert.match(await (await fetch(a)).text(),/connected.js/)
   const headers={origin,'content-type':'application/json'}
-  const login=await fetch(a+'api/login',{method:'POST',headers,body:JSON.stringify({email:'example@example.com',password:'test'})})
+  const login=await fetch(a+'api/login',{method:'POST',headers,body:JSON.stringify({username:'nuthana',password:'test'})})
   assert.equal(login.status,200)
   headers.cookie=login.headers.get('set-cookie').split(';')[0]
   const dashboard=base=>fetch(base+'admin/dashboard',{headers,redirect:'manual'})

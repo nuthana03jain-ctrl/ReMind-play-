@@ -1,4 +1,3 @@
-import {schedule,normaliseReport,standings} from './rules.js'
 import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
@@ -94,10 +93,12 @@ export function makeServer(db,origin){
       const cookies=Object.fromEntries((req.headers.cookie||'').split('; ').map(x=>x.split('=')))
       const session=hash(cookies.remind||'')
       const admin=hash(cookies.organiser||'')
-      let authorised=admins.get(admin)>Date.now()
-      if(db.organiserSession&&cookies.organiser&&(file.startsWith('admin')||file.startsWith('api/admin/'))){
-        const saved=await db.organiserSession()
-        authorised=saved.digest===admin&&saved.expires>Date.now()
+      const organiser=cookies.organiser?.split('.')[0]
+      const owner=organiser==='owner'
+      let authorised=false
+      if((owner||uuid(organiser))&&(file.startsWith('admin')||file.startsWith('api/admin/'))){
+        const saved=db.organiserSession?await db.organiserSession(undefined,organiser):admins.get(admin)
+        authorised=saved?.id===organiser&&saved.digest===admin&&saved.expires>Date.now()&&(owner||await db.staffActive(organiser))
       }
       const cookie=(key,value,ttl)=>res.appendHeader('Set-Cookie',key+'='+value+'; HttpOnly; SameSite=Lax; Path='+root+'; Max-Age='+ttl+(secure?'; Secure':''))
       if(req.method==='GET'){
@@ -164,45 +165,45 @@ export function makeServer(db,origin){
         return result
       }
       const participant=async()=>schedule(...await Promise.all([rpc('me',{session}),report()]))
-      if((op==='recover'||op==='emailLink')&&db[op]){
+      const username=typeof body.username==='string'?body.username.trim().toLowerCase():''
+      const validName=/^[a-z][a-z0-9_-]{2,29}$/.test(username)
+      if(op==='ownerRecovery'&&db.ownerRecovery){
         limit('recover',3)
-        check(typeof body.email==='string'&&body.email.length<=254)
-        try{
-          await db[op](body.email.trim(),origin+root+'admin/login')
-        }catch(err){
-          if(err.upstreamStatus===429||err.code==='over_email_send_rate_limit')
-            return json({error:'Supabase has paused emails. Check your inbox and spam folder. If needed, try again in an hour.'},429)
-          if(err.code==='email_address_not_authorized')
-            return json({error:'Supabase cannot send to this address with the current email settings. Check your project’s SMTP settings.'},422)
-          if(err.code==='captcha_failed')
-            return json({error:'Supabase requires a CAPTCHA. This recovery form cannot complete it yet.'},422)
-          return json({error:err.upstreamStatus?'Supabase could not send an email. Check Authentication logs in Supabase.':'Could not reach Supabase. Wait a minute and try again.'},503)
-        }
+        check(username==='nuthana')
+        await db.ownerRecovery(origin+root+'admin/login')
         return json({ok:true})
       }
+      if(op==='resetOrganiser'&&db.resetOrganiser){
+        limit('reset:'+req.socket.remoteAddress,6)
+        check(validName&&typeof body.code==='string'&&/^\d{6,10}$/.test(body.code))
+        check(typeof body.password==='string'&&body.password.length>=12&&Buffer.byteLength(body.password)<=72)
+        const id=await db.resetOrganiser(username,body.code,body.password).catch(()=>false)
+        if(!id)return json({error:'Check the username and code. If it expired, request a new code.'},400)
+        if(db.organiserSession)await db.organiserSession({expires:0},id)
+        for(const [k,v] of admins)if(v.id===id)admins.delete(k)
+        return json({ok:true})
+      }
+      // Existing Supabase recovery templates may still send a password reset link.
       if(op==='reset'&&db.reset){
         limit('reset',10)
         check(typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access))
-        check(typeof body.password==='string'&&body.password.length>=12&&body.password.length<=72)
+        check(typeof body.password==='string'&&body.password.length>=12&&Buffer.byteLength(body.password)<=72)
         check(await db.reset(body.access,body.password).catch(()=>false),400)
-        if(db.organiserSession)await db.organiserSession({expires:0})
+        if(db.organiserSession)await db.organiserSession({expires:0},'owner')
         admins.clear()
         return json({ok:true})
       }
-      if(op==='login'||op==='verifyLink'){
+      if(op==='login'){
         limit('login:'+req.socket.remoteAddress,10)
-        if(op==='verifyLink'){
-          check(db.verifyLink&&typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access),400)
-          check(await db.verifyLink(body.access).catch(()=>false),401)
-        }else{
-          check(typeof body.password==='string'&&typeof body.email==='string')
-          check(await db.login(body.email,body.password).catch(()=>false),401)
-        }
-        for(const [k,v] of admins)if(v<=Date.now())admins.delete(k)
-        const nonce=token()
-        const expires=Date.now()+3600000
-        if(db.organiserSession)await db.organiserSession({digest:hash(nonce),expires})
-        else admins.set(hash(nonce),expires)
+        check(validName&&typeof body.password==='string'&&body.password.length>0&&body.password.length<=256)
+        const id=db.authenticate?await db.authenticate(username,body.password).catch(()=>false):
+          username==='nuthana'&&await db.login(username,body.password)&&'owner'
+        if(!id)return json({error:'Check your username and password.'},401)
+        for(const [k,v] of admins)if(v.expires<=Date.now())admins.delete(k)
+        const nonce=id+'.'+token()
+        const saved={digest:hash(nonce),expires:Date.now()+3600000,id}
+        if(db.organiserSession)await db.organiserSession(saved,id)
+        else admins.set(saved.digest,saved)
         cookie('organiser',nonce,3600)
         return json({ok:true})
       }
@@ -210,13 +211,26 @@ export function makeServer(db,origin){
         check(authorised,401)
         const action=op.slice(6)
         if(action==='logout'){
-          if(db.organiserSession)await db.organiserSession({expires:0})
+          if(db.organiserSession)await db.organiserSession({expires:0},organiser)
           admins.delete(admin)
           cookie('organiser','',0)
           return json({ok:true})
         }
+        if(action==='team'||action==='staffCode'||action==='disableStaff'){
+          check(owner,403)
+          if(action==='team')return json(await db.team())
+          if(action==='staffCode'){
+            check(validName&&username!=='nuthana')
+            limit('setup:'+username,4)
+            const found=(await db.team()).find(u=>u.name===username)
+            if(found&&!found.active)return json({error:'This username was revoked. Choose a new username.'},409)
+            return json({code:await db.staffCode(username)})
+          }
+          check(uuid(body.id)&&await db.disableStaff(body.id),403)
+          return json({ok:true})
+        }
         if(action==='report'){
-          const data={...await report()}
+          const data={...await report(),owner}
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
           return json(data)
         }
@@ -246,9 +260,10 @@ export function makeServer(db,origin){
           return await serialAccess(body.member,async()=>{
             const member=(await report()).members.find(m=>m.id===body.member&&m.active)
             check(member,403)
-            const code=Date.now().toString(36)+'-'+randomBytes(16).toString('hex')
+            const minute=Math.floor(Date.now()/60000)
+            const code=String(minute%100).padStart(2,'0')+String(randomInt(10000000000)).padStart(10,'0')
             // A separate namespace prevents a reset code from acting as an invitation.
-            await rpc('reissue',{member:member.id,invite:hash('reset:'+member.id+':'+code)})
+            await rpc('reissue',{member:member.id,invite:hash('reset:'+member.id+':'+minute+':'+code)})
             return json({code})
           })
         }
@@ -286,13 +301,16 @@ export function makeServer(db,origin){
         }
         if(op==='resetPlayer'){
           const invalid=()=>json({error:'Check your name and code, or ask your organiser for a new code.'},400)
-          const code=String(body.code||'').trim().toLowerCase()
-          const age=Date.now()-parseInt(code.split('-')[0],36)
-          if(!member?.active||!/^[a-z0-9]{8,10}-[a-f0-9]{32}$/.test(code)||age<0||age>900000)return invalid()
+          const code=String(body.code||'').replace(/[ -]/g,'')
+          if(!member?.active||!/^\d{12}$/.test(code))return invalid()
+          const now=Math.floor(Date.now()/60000)
+          const age=(now%100-Number(code.slice(0,2))+100)%100
+          if(age>=15)return invalid()
+          const minute=now-age
           return await serialAccess(member.id,async()=>{
             const temporary=hash(token())
             // Claim consumes the code atomically across Vercel instances.
-            const claimed=await db.rpc('claim',{invite:hash('reset:'+member.id+':'+code),session:temporary})
+            const claimed=await db.rpc('claim',{invite:hash('reset:'+member.id+':'+minute+':'+code),session:temporary})
             if(!claimed)return invalid()
             await rpc('logout',{session:temporary})
             if(!await db.changePlayerPassword(member.id,password))

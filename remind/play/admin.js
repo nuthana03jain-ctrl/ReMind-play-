@@ -9,7 +9,7 @@ async function send(op,data={}){
   status.textContent='Working…'
   const response=await fetch('../api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await response.json()
-  if(response.status===401&&!['login','verifyLink'].includes(op))location.replace('login')
+  if(response.status===401&&op!=='login')location.replace('login')
   if(!response.ok)throw Error(result.error)
   status.textContent=''
   return result
@@ -24,40 +24,75 @@ function run(fn){
     finally{view.inert=false}
   }
 }
-function login(){
-  view.innerHTML=access(true,`<form class="panel login" method="post"><div><h1>Organiser sign in</h1>
-    <p>Schedule activities and follow participant progress.</p></div>
-    <label>Email address<input type="email" name="email" autocomplete="username" required></label>
-    <button type="button" class="primary" id="emailLink">Email me a sign-in link</button>
-    <details><summary>Use a password</summary>
-    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="primary">Sign in</button><button type="button" id="forgot">Forgot password?</button></details></form>`)
+function login(reset=false,name=''){
+  status.textContent=''
+  view.innerHTML=access(true,`<form class="panel login" method="post">
+    <h1>${reset?'Set a password':'Organiser sign in'}</h1>
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
+    ${reset?`<p>Ask the programme owner for your code. If you are the owner, enter your username and request a code below.</p>
+      <button type="button" id="request-code">Send owner code</button>
+      <label>One-time code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
+    <label>${reset?'New password (at least 12 characters)':'Password'}<input type="password" name="password" autocomplete="${reset?'new':'current'}-password" ${reset?'minlength="12"':''} required></label>
+    ${reset?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required></label>':''}
+    <button class="primary">${reset?'Reset password':'Sign in'}</button>
+    <button type="button" id="forgot">${reset?'Back to sign in':'Forgot password or have a setup code?'}</button></form>`)
   passwordEyes(view)
   view.querySelector('.credentials').append(status)
-  view.querySelector('[name=email]').onkeydown=e=>{
-    if(e.key==='Enter'&&!view.querySelector('details').open){
-      e.preventDefault()
-      el('emailLink').click()
-    }
-  }
-  el('emailLink').onclick=run(async()=>{
-    const email=view.querySelector('[name=email]')
-    if(!email.reportValidity())return
-    await send('emailLink',{email:email.value})
-    status.textContent='If this is the organiser email, open the newest sign-in link in this browser.'
+  const form=view.querySelector('form')
+  const username=form.elements.username
+  username.value=name
+  el('forgot').onclick=()=>login(!reset,username.value)
+  if(reset)el('request-code').onclick=run(async()=>{
+    if(!username.reportValidity()){status.textContent='Enter your username.';return}
+    if(username.value.trim().toLowerCase()!=='nuthana')throw Error('Ask the programme owner for a code.')
+    await send('ownerRecovery',{username:username.value})
+    status.textContent='Check your registered inbox for a recovery code or password reset link.'
   })
-  el('forgot').onclick=run(async()=>{
-    const email=view.querySelector('[name=email]')
-    if(!email.reportValidity())return
-    await send('recover',{email:email.value})
-    status.textContent='If this is the organiser email, check your inbox for a reset link.'
-  })
-  view.querySelector('form').onsubmit=run(async e=>{
-    const form=e.target
+  form.onsubmit=run(async()=>{
     const details=Object.fromEntries(new FormData(form))
-    form.reset()
+    if(reset){
+      if(details.password!==details.confirm)throw Error('Passwords do not match.')
+      delete details.confirm
+      await send('resetOrganiser',details)
+      login(false,username.value)
+      status.textContent='Password saved. Sign in with your new password.'
+      return
+    }
     await send('login',details)
     location.replace('dashboard')
+  })
+}
+function bindTeam(){
+  const panel=el('team')
+  if(!panel)return
+  const output=el('staff-result')
+  async function refresh(){
+    const team=await admin('team')
+    el('staff-list').innerHTML=team.filter(m=>m.active).map(m=>`<div class="row"><strong>${esc(m.name)}</strong><button data-code="${esc(m.name)}">Reset code</button><button data-disable="${esc(m.id)}">Remove access</button></div>`).join('')
+  }
+  panel.ontoggle=run(async()=>{
+    output.replaceChildren()
+    if(panel.open)await refresh()
+  })
+  async function issue(username){
+    if(!confirm('Give '+username+' access to participant records and activity controls? Share the code only with this person.'))return
+    const {code}=await admin('staffCode',{username})
+    output.textContent='Private setup code for '+username+' · '+code
+    setTimeout(()=>{if(output.textContent.endsWith(code))output.replaceChildren()},90000)
+    await refresh()
+  }
+  el('staff-add').onsubmit=run(async e=>{
+    await issue(el('staff-name').value.trim().toLowerCase())
+    e.target.reset()
+  })
+  el('staff-list').onclick=run(async e=>{
+    const {code,disable}=e.target.dataset
+    if(code)await issue(code)
+    if(disable&&confirm('Remove this organiser’s access? Their username will be retired.')){
+      await admin('disableStaff',{id:disable})
+      output.textContent='Access removed.'
+      await refresh()
+    }
   })
 }
 let data,cohort,assignments,members,attempts,filtered
@@ -92,6 +127,10 @@ function showStandings(){
 function dashboard(){
   cohort=data.cohorts[0]?.id
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
+    ${data.owner?`<details class="box" id="team"><summary>Organiser access</summary>
+      <p>Organisers can manage activities and participants, view results and export records.</p>
+      <form id="staff-add"><label>New username<input id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_]{2,29}" title="3–30 letters, digits or underscores, starting with a letter"></label><button class="primary">Create setup code</button></form>
+      <p role="status" id="staff-result"></p><div id="staff-list"></div></details>`:''}
     ${cohort?`<section class="box"><div class="row"><h3>Leaderboard</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
     <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
     <details class="box reminders"><summary>WhatsApp reminders</summary>
@@ -111,6 +150,7 @@ function dashboard(){
     <section class="box"><form id="new">
     <label>Start date (India time)<input type="date" name="starts" required value="${date()}"></label>
     <button class="primary">Set start date</button></form></section>`}`
+  bindTeam()
   el('logout').onclick=run(async()=>{await admin('logout');location.replace('login')})
   if(!cohort){
     el('new').onsubmit=run(async e=>{
@@ -239,7 +279,7 @@ function render(){
       const box=el('history')
       box.innerHTML=`<h3>Reset password · ${esc(m.name)}</h3><p>Share privately with this participant only. Valid once for 15 minutes.</p><input aria-label="Reset code" readonly><button id="copy-code">Copy code</button><button id="hide-code">Close</button>`
       const field=box.querySelector('input')
-      field.value=code
+      field.value=code.match(/.{1,4}/g).join(' ')
       el('copy-code').onclick=async e=>{
         const button=e.currentTarget
         try{await navigator.clipboard.writeText(code);button.textContent='Copied'}
@@ -275,17 +315,9 @@ function recovery(){
   const hash=new URLSearchParams(location.hash.slice(1))
   history.replaceState(null,'',location.pathname)
   const access=hash.get('access_token')
-  if(access&&['magiclink','signup','email'].includes(hash.get('type'))){
-    login()
-    return run(async()=>{
-      try{await send('verifyLink',{access})}
-      catch{throw Error('This sign-in link is invalid or expired. Request a new one.')}
-      location.replace('dashboard')
-    })()
-  }
   if(!access||hash.get('type')!=='recovery'){
     login()
-    status.textContent='This link is invalid or expired. Enter your email and select Forgot password.'
+    status.textContent='This link is invalid or expired. Select Forgot password to try again.'
     return
   }
   view.innerHTML=`<form class="panel login"><h1>Reset password</h1>

@@ -51,7 +51,7 @@ function playerForm(mode='playerLogin',name=''){
   main.innerHTML=access(false,`<form method="post" class="panel player-access">
     <div><h1>${title}</h1><p>${reset?'Ask your organiser privately for a one-time code. It expires in 15 minutes.':setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for the leaderboard.'}</p></div>
     <label>Display name<input name="name" autocomplete="username" maxlength="30" required ${setup?'readonly':''}></label>
-    ${reset?'<label>Reset code<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>':''}
+    ${reset?'<label>Reset code<input name="code" inputmode="numeric" placeholder="12 digits" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>':''}
     <label>${reset?'New password':'Password'}<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
     ${reset?'<label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" required></label><p>Use at least 8 characters.</p>':signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
     <p role="alert"></p>

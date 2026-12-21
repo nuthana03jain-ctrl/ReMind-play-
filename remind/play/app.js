@@ -301,30 +301,6 @@ function showWorksheet(tasks){
     ${tasks.map((task,i)=>`<div class="exercise"><strong>${i+1}. ${task}</strong></div>`).join('')}
     <div class="actions">${button('Back to week','exit')}${primary('Print or save PDF','printSheet')}</div></section>`)
 }
-// Decorative artwork stays outside the timed game panels.
-function landscape(){
-  return `<svg class="valley" viewBox="0 0 580 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f6d6d3"/><stop offset="1" stop-color="#ffecce"/></linearGradient>
-      <linearGradient id="mist"><stop stop-color="#fff2e6"/><stop offset=".44" stop-color="#fff2e6" stop-opacity="0"/></linearGradient>
-      <g id="tree"><path fill="currentColor" d="M0 0C-36 0 -13-97 0-97S36 0 0 0"/><path stroke="#ffe5d0" fill="none" stroke-width="1.4" d="M0 18V-69M0-38l9-12M0-20l-11-16"/></g>
-    </defs>
-    <path fill="url(#sky)" d="M0 0h580v240H0z"/>
-    <g class="sunrise"><circle cx="359" cy="110" r="68" fill="#fffbeb" opacity=".36"/><circle cx="359" cy="110" r="52" fill="#fff7d9"/></g>
-    <g class="flight" stroke="#78425a" fill="none" stroke-linecap="round" stroke-width="2"><path d="M237 63q10-2 15 6 3-9 14-11M269 43q7 0 11 6 4-7 11-7M296 76q7-1 11 5 3-6 9-6"/></g>
-    <path fill="#ebb2af" d="M0 143Q150 59 288 111T580 73V240H0"/>
-    <path fill="#d8878e" d="M0 165Q130 212 271 142T580 155V240H0"/>
-    <path fill="#ad536b" d="M0 101Q147 99 270 152T580 128V240H0"/>
-    <path fill="#78314e" d="M0 226Q121 154 272 175T580 102V240H0"/>
-    <path fill="#ffdabf" d="M308 165C433 174 203 181 288 195S387 216 350 240H208C341 208 173 205 240 185S382 174 308 165"/>
-    <use href="#tree" transform="translate(442 143) scale(.65)" color="#99455d"/>
-    <use href="#tree" transform="translate(482 156) scale(1.25)" color="#632641"/>
-    <use href="#tree" transform="translate(523 164) scale(.86)" color="#b65b71"/>
-    <path fill="#50223a" d="M370 240Q478 160 580 181V240"/>
-    <path fill="url(#mist)" d="M0 0h580v240H0z"/>
-  </svg>`
-}
-
 function home(){
   retryAction=null
   confetti.replaceChildren()
@@ -332,7 +308,7 @@ function home(){
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero">${landscape()}<div class="eyebrow">Week ${week} of 6</div>
+  show(`<section class="hero"><img class="week-photo" src="photos/${['lake','market','city','forest','journey','path'][week-1]}.webp" alt=""><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">

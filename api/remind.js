@@ -8,8 +8,8 @@ export default function handler(req,res){
     if(!origin.startsWith('https://')||new URL(origin).origin!==origin)
       throw Error('Set APP_ORIGIN to the production HTTPS origin')
     const db=supabase(process.env)
-    // One organiser device at a time. Only a hash is kept in private storage.
-    db.organiserSession=value=>db.resources('organiser-session-'+process.env.ADMIN_USER_ID.trim(),value)
+    // One session per organiser. Only a hash is kept in private storage.
+    db.organiserSession=(value,id)=>db.resources('organiser-session-'+(id==='owner'?process.env.ADMIN_USER_ID.trim():id),value)
     handle=makeServer(db,origin).listeners('request')[0]
   }
   // Vercel can pass the internal function URL instead of the public path.

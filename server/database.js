@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises'
-import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
+import {randomInt,randomUUID,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {PGlite} from '@electric-sql/pglite'
 
@@ -18,7 +18,47 @@ export async function localDatabase(path){
   await db.exec('create table if not exists remind_private.test_auth(id uuid primary key,salt text,digest bytea)')
   await db.exec('create table if not exists remind_private.resources(cohort uuid primary key, dates jsonb)')
   const derive=promisify(scrypt)
+  // The local pilot uses ephemeral organiser identities and never contacts Auth.
+  const team=new Map()
+  const organisers={
+    async team(){
+      return [...team.values()].map(({id,name,active})=>({id,name,active}))
+    },
+    async staffActive(id){
+      return [...team.values()].some(m=>m.id===id&&m.active)
+    },
+    async staffCode(name){
+      const row=team.get(name)||{name,id:randomUUID(),active:true}
+      if(!row.active)throw Error('Username retired')
+      row.code=String(randomInt(100000000)).padStart(8,'0')
+      row.until=Date.now()+900000
+      team.set(name,row)
+      return row.code
+    },
+    async disableStaff(id){
+      const m=[...team.values()].find(row=>row.id===id)
+      if(!m)return false
+      m.active=false
+      return true
+    },
+    async resetOrganiser(name,code,password){
+      const m=team.get(name)
+      if(!m?.active||m.code!==code||m.until<=Date.now())return false
+      delete m.code
+      const salt=randomBytes(16)
+      const digest=await derive(password,salt,32)
+      Object.assign(m,{salt,digest})
+      return m.id
+    },
+    async authenticate(name,password){
+      if(name==='nuthana')return await this.login(name,password)&&'owner'
+      const m=team.get(name)
+      if(!m?.active||!m.digest)return false
+      return timingSafeEqual(await derive(password,m.salt,32),m.digest)&&m.id
+    }
+  }
   return {
+    ...organisers,
     async resources(id,dates){
       if(dates)await db.query('insert into remind_private.resources values ($1,$2) on conflict(cohort) do update set dates=excluded.dates',[id,JSON.stringify(dates)])
       return (await db.query('select dates from remind_private.resources where cohort=$1',[id])).rows[0]?.dates||{}
@@ -107,29 +147,67 @@ export function supabase(env){
       const user=await send('/auth/v1/admin/users/'+encodeURIComponent(admin),undefined,'GET')
       return user.id===admin
     },
-    async recover(email,redirect){
-      const user=await send('/auth/v1/admin/users/'+admin,undefined,'GET')
-      if(user.email?.toLowerCase()===email.toLowerCase())
-        await send('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{email})
+    async team(){
+      const rows=[]
+      for(let page=1;page<=100;page++){
+        const {users}=await send('/auth/v1/admin/users?page='+page+'&per_page=100',undefined,'GET')
+        for(const user of users){
+          const name=user.app_metadata?.remind_organiser
+          if(user.id!==admin&&typeof name==='string'&&user.email==='staff-'+name+'@remind.invalid')
+            rows.push({id:user.id,name,active:user.app_metadata.enabled===true})
+        }
+        if(users.length<100)break
+      }
+      return rows
     },
-    async emailLink(email,redirect){
-      const user=await send('/auth/v1/admin/users/'+admin,undefined,'GET')
-      if(user.email_confirmed_at&&user.email?.toLowerCase()===email.toLowerCase())
-        await send('/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{email:user.email,create_user:false})
+    async staffActive(id){
+      if(id===admin)return false
+      const user=await send('/auth/v1/admin/users/'+id,undefined,'GET')
+      return user.id===id&&!!user.app_metadata?.remind_organiser&&user.app_metadata.enabled===true
     },
-    async verifyLink(access){
-      const user=await send('/auth/v1/user',undefined,'GET',access)
-      return user.id===admin&&!!user.email_confirmed_at
+    async staffCode(name){
+      const email='staff-'+name+'@remind.invalid'
+      const found=(await this.team()).find(u=>u.name===name)
+      if(!found){
+        await send('/auth/v1/admin/users',{email,email_confirm:true,password:randomBytes(32).toString('hex'),
+          app_metadata:{remind_organiser:name,enabled:true}})
+      }
+      if(found&&!found.active)throw Error('Choose a new username')
+      const result=await send('/auth/v1/admin/generate_link',{type:'recovery',email})
+      if(!result.email_otp)throw Error('No code returned')
+      return result.email_otp
+    },
+    async disableStaff(id){
+      if(!await this.staffActive(id))return false
+      await send('/auth/v1/admin/users/'+id,{app_metadata:{enabled:false}},'PUT')
+      return true
+    },
+    async ownerRecovery(redirect){
+      const user=await send('/auth/v1/admin/users/'+admin,undefined,'GET')
+      await send('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{email:user.email})
+    },
+    async resetOrganiser(name,code,password){
+      const owner=name==='nuthana'
+      const email=owner?(await send('/auth/v1/admin/users/'+admin,undefined,'GET')).email:'staff-'+name+'@remind.invalid'
+      const result=await send('/auth/v1/verify',{type:'recovery',email,token:code})
+      const user=result.user
+      if(owner?user?.id!==admin:(!user||user.id===admin||user.app_metadata?.remind_organiser!==name||user.app_metadata.enabled!==true))return false
+      const updated=await send('/auth/v1/admin/users/'+user.id,{password},'PUT')
+      return updated.id===user.id?(owner?'owner':user.id):false
+    },
+    async authenticate(name,password){
+      const owner=name==='nuthana'
+      const email=owner?(await send('/auth/v1/admin/users/'+admin,undefined,'GET')).email:'staff-'+name+'@remind.invalid'
+      const {user}=await send('/auth/v1/token?grant_type=password',{email,password})
+      if(!user?.email_confirmed_at)return false
+      if(owner)return user.id===admin?'owner':false
+      return user.id!==admin&&user.app_metadata?.remind_organiser===name&&user.app_metadata.enabled===true?user.id:false
     },
     async reset(access,password){
       const user=await send('/auth/v1/user',undefined,'GET',access)
       if(user.id!==admin)return false
       const updated=await send('/auth/v1/user',{password},'PUT',access)
       return updated.id===admin
-    },
-    async login(email,password){
-      const token=await send('/auth/v1/token?grant_type=password',{email,password})
-      return token.user?.id===admin && !!token.user.email_confirmed_at
     }
   }
 }

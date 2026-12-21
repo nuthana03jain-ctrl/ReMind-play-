@@ -4,7 +4,7 @@
 2. In Authentication → Users choose Add user → Create new user. Use your own email, a unique password and Auto Confirm User. Copy the user UID for ADMIN_USER_ID. Disable public signups in Auth settings for this dedicated project. The server creates player accounts via Supabase Auth.
 3. Get SUPABASE_URL from Connect and SUPABASE_SECRET_KEY from Project Settings → API Keys → Secret keys. Use the sb_secret_ key only on the server. Never put it in chat, browser code, screenshots or Git.
 4. Use Node 24.5 or newer and run `npm ci`. Set variables from .env.example in the server's private environment. For local development you can instead use a private file outside the web root and run `node --use-env-proxy --env-file=/absolute/path/to/private.env server/main.js`. With injected variables run `npm start`. Leave LOCAL_TEST unset.
-5. Open http://127.0.0.1:3001/remind/play/admin/ and sign in with the account from step 2. Set the start date if prompted and unlock a game. Open /remind/play/ in another browser profile, create a player account, play one game, reload and verify the dashboard. Check the overall leaderboard with two test members.
+5. Open http://127.0.0.1:3001/remind/play/admin/ and sign in as nuthana with the password from step 2. Set the start date if prompted and unlock a game. Open /remind/play/ in another browser profile, create a player account, play one game, reload and verify the dashboard. Check the overall leaderboard with two test members.
 6. For shared access host the Node server behind HTTPS and set APP_ORIGIN to its exact public origin without a trailing slash. Set HOST to 0.0.0.0 if required by the host. Use one running instance because admin sessions and rate limits are in memory. Restarts require admin sign-in again. Supabase stores data and handles admin authentication. It does not host the Node app.
 
 ## Pilot checks
@@ -23,7 +23,10 @@ Under Manage games choose a date and save each game separately. Lock stops new s
 
 ## Organiser access
 
-In Supabase Authentication URL Configuration, allow the exact APP_ORIGIN followed by /remind/play/admin/login. The sign-in form can request a Supabase magic link for the confirmed organiser only. Keep the default Supabase magic link email template using ConfirmationURL. Email delivery limits still apply. Open the link in a browser with access to the private preview. The server verifies the Supabase account before issuing a one-hour organiser session. Password login remains available under Use a password.
+The owner signs in as `nuthana` with the existing Supabase organiser password. In Supabase Authentication → Email Templates → Reset Password, include `{{ .Token }}` for numeric recovery. The owner’s verified inbox is used only for password recovery. Existing recovery links are also supported when APP_ORIGIN followed by /remind/play/admin/login is in the allowed redirects.
+
+The owner can open Organiser access and create a username. Privately share the one-time setup code after verifying identity. The new organiser uses Forgot password / Use setup code to set a password. Code lifetime follows the Supabase Auth OTP settings. Organisers can view and export participant records, manage participant accounts and change activities. Only the owner can manage other organisers. Revocation retires the username and blocks dashboard requests. Do not share codes in groups.
+
 
 ## Video and worksheet scheduling
 
