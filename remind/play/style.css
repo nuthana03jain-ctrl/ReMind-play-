@@ -511,3 +511,17 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 @media(max-width:620px){
  .programme article .activity-action,.programme .activity-status.done{align-self:flex-start}
 }
+
+/* One continuous weekly list, including unreleased activities. */
+.activities .day{margin:0;padding:18px 4px;border:0;border-bottom:1px solid #ebdad3;border-radius:0;background:none;box-shadow:none}
+.activities .day article,.activities .worksheet-day{
+ display:flex;flex-direction:column;align-items:flex-start;gap:12px;background:none;box-shadow:none;border-radius:0
+}
+.activities .day article{padding:0;border:0}
+.activities .day article>div{width:100%}
+.activities .day .meta{float:none;justify-self:start;align-self:start;width:fit-content;margin:6px 0 0}
+.activities .day :is(.activity-status,.activity-action){
+ align-self:flex-start;width:fit-content;min-height:44px;padding:10px 16px;border-radius:12px
+}
+.activities .activity-status:not(.done){background:#f1eeed;color:#63575d;gap:6px}
+.activities .activity-status:not(.done) svg{width:17px}
