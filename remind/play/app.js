@@ -253,7 +253,7 @@ function activityAction(kind,title,action,href){
   return href?`<a class="activity-action" href="${href}" ${aria}>${content}</a>`:button(content,action,'activity-action',aria)
 }
 function activityStatus(label='Locked',done=false){
-  const icon=done?'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>':
+  const icon=done?'<path d="M5 12l5 5 9-11"/>':
     '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 15v2"/>'
   return `<span class="activity-status${done?' done':''}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${label}</span>`
 }
@@ -267,7 +267,7 @@ function card(g,i){
   const date=profile?.dates?.[g.id]
   const done=records[g.id]==='Completed'
   const action=done?activityStatus('Completed',true):released?activityAction('game',g.title,'open:'+i):lockedStatus(date)
-  return `<article><div><h3>${g.title}</h3><p>${g.description}</p>
+  return `<article><div><div class="activity-kind">Game ${i%2+1}</div><h3>${g.title}</h3><p>${g.description}</p>
     <div class="meta">${g.minutes} min${released&&!done&&records[g.id]?' · In progress':''}</div></div>${action}</article>`
 }
 function lessonSource(i){
@@ -284,15 +284,27 @@ function resourceLabel(day){
   if(!a?.enabled||a.date>profile.today)return lockedStatus(a?.enabled?a.date:null)
   return activityStatus('Coming soon')
 }
+const watchedVideos=new Set()
+function videoKey(i){
+  return 'remind-watched:'+JSON.stringify([online?'member':'practice',player.toLowerCase(),week,i,lessonSource(i)])
+}
+function hasWatched(i){
+  const key=videoKey(i)
+  if(watchedVideos.has(key))return true
+  try{return localStorage.getItem(key)==='1'}catch{return false}
+}
 function videoCard(i){
   const video=lessonSource(i)
   const title=videoTitle(i)
   const featured=week===1&&i===0
-  const action=resourceLabel(1+i*2)||(!video
+  const unavailable=resourceLabel(1+i*2)
+  const watched=video&&!unavailable&&hasWatched(i)
+  const action=unavailable||(!video
     ?activityStatus(featured?'Participants only':'Coming soon')
+    :watched?button('<span aria-hidden="true">↻</span> Watch again','watch:'+i,'activity-action rewatch',`aria-label="Watch again — ${title}"`)
     :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
   return `<div class="day video-day"><article class="${featured?'featured-video':''}">
-    <div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':''}</div>
+    <div><div class="activity-kind">${featured?'Video 1':''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':''}</div>
     ${action}</article></div>`
 }
 function watch(i){
@@ -303,6 +315,11 @@ function watch(i){
     <p role="status"></p>${button('Back to week','exit')}</section>`)
   const video=app.querySelector('video')
   video.onerror=()=>{app.querySelector('.lesson [role=status]').textContent='This lesson is unavailable. Please check with your organiser.'}
+  const key=videoKey(i)
+  video.onended=()=>{
+    watchedVideos.add(key)
+    try{localStorage.setItem(key,'1')}catch{}
+  }
   video.src=src
   video.play().catch(()=>{})
 }
