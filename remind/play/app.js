@@ -310,18 +310,46 @@ function videoCard(i){
 function watch(i){
   const src=lessonSource(i)
   if(!src)return
-  show(`<section class="panel lesson"><div class="eyebrow">Week ${week}</div><h1>${videoTitle(i)}</h1>
-    <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
+  const key=videoKey(i)
+  const first=week===1&&i===0
+  const message=first
+    ?'I can be kind to myself when I forget. I can pause and retrace my steps.'
+    :lessons[week-1].affirmations?.[i]||'I can take one small idea from this lesson and try it today.'
+  show(`<section class="panel lesson"><div class="eyebrow">Week ${week} · Video ${i+1}</div><h1>${videoTitle(i)}</h1>
+    <div class="lesson-preview">
+      ${first?'<p>Ever walked into a room and forgotten why? Explore how a change of surroundings can interrupt a thought.</p>':''}
+      <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
+    </div>
+    <div class="reflection" tabindex="-1" hidden>
+      <div class="eyebrow">A thought to take with you</div>
+      <blockquote>“${message}”</blockquote>
+      ${first?'<p>Next time you lose your train of thought, try asking yourself, “What was I doing just before this?”</p>':''}
+      <button type="button" class="replay">↻ Watch again</button>
+    </div>
     <p role="status"></p>${button('Back to week','exit')}</section>`)
   const video=app.querySelector('video')
-  video.onerror=()=>{app.querySelector('.lesson [role=status]').textContent='This lesson is unavailable. Please check with your organiser.'}
-  const key=videoKey(i)
+  const preview=app.querySelector('.lesson-preview')
+  const reflection=app.querySelector('.reflection')
+  const status=app.querySelector('.lesson [role=status]')
+  video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
   video.onended=()=>{
     watchedVideos.add(key)
     try{localStorage.setItem(key,'1')}catch{}
+    preview.hidden=true
+    reflection.hidden=false
+    reflection.focus()
   }
-  video.src=src
-  video.play().catch(()=>{})
+  reflection.querySelector('button').onclick=()=>{
+    reflection.hidden=true
+    preview.hidden=false
+    video.currentTime=0
+    video.focus()
+    video.play().catch(()=>{status.textContent='Press play to watch again.'})
+  }
+  video.onplaying=()=>{status.textContent=''}
+  // Display an opening frame without autoplay or a publicly hosted thumbnail.
+  video.src=src+'#t=0.1'
+
 }
 function worksheet(){
   if(online)return request('Opening worksheet…',()=>api('worksheet',{week}),data=>showWorksheet(data.tasks))

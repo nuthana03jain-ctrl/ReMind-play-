@@ -525,3 +525,12 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 }
 .activities .activity-status:not(.done){background:#f1eeed;color:#63575d;gap:6px}
 .activities .activity-status:not(.done) svg{width:17px}
+
+.lesson-preview p{margin:0 0 18px;color:var(--muted);line-height:1.6}
+.lesson-preview video{aspect-ratio:16/9;object-fit:contain}
+.lesson .reflection{background:#fcf0e7;border-radius:20px;padding:clamp(20px,5vw,44px);text-align:center}
+.reflection blockquote{font:500 clamp(23px,4vw,34px)/1.35 var(--serif);color:var(--wine);margin:20px auto;max-width:30ch}
+.reflection p{max-width:46ch;margin:0 auto 24px;line-height:1.6}
+.lesson .replay{background:white;color:var(--wine);border:1px solid #c7778c;border-radius:12px}
+.lesson [role=status]:empty{display:none}
+.lesson .reflection .replay{margin-inline:auto}.lesson>button[data-action=exit]{margin-top:18px}
