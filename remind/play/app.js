@@ -215,6 +215,7 @@ const primary=(label,action)=>button(label,action,'primary')
 const bar=(value,max)=>`<progress aria-label="Progress" value="${value}" max="${max}"></progress>`
 function show(html,keepPosition=false){
   app.innerHTML=html
+  if(!attempt)document.querySelector('#board-jump').hidden=!app.querySelector('.board')
   if(!attempt)document.querySelector('#back').hidden=busy||!!app.querySelector('.programme')
   app.focus({preventScroll:true})
   if(!attempt&&!keepPosition)window.scrollTo(0,0)
@@ -241,15 +242,33 @@ function exit(){
 }
 if(!attempt)document.querySelector('#back').onclick=exit
 document.querySelector('#brand').onclick=e=>{e.preventDefault();exit()}
+function activityAction(kind,title,action,href){
+  const video=kind==='video'
+  const label=video?'Watch video':'Play game'
+  const icon=video
+    ?'<circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/>'
+    :'<path d="M7 5h10c3 0 4 4 5 11 .4 3.4-2.4 4.5-4.5 2.2L15 15.5H9l-2.5 2.7C4.4 20.5 1.6 19.4 2 16 3 9 4 5 7 5Z"/><path d="M6 10.5h4M8 8.5v4M15 11.5h.2M18 9.5h.2"/>'
+  const content=`<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">${icon}</svg>${label}`
+  const aria=`aria-label="${label} — ${title}"`
+  return href?`<a class="activity-action" href="${href}" ${aria}>${content}</a>`:button(content,action,'activity-action',aria)
+}
+function activityStatus(label='Locked',done=false){
+  const icon=done?'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>':
+    '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 15v2"/>'
+  return `<span class="activity-status${done?' done':''}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${label}</span>`
+}
+function lockedStatus(date){
+  if(!date||date<=profile.today)return activityStatus()
+  const when=new Date(date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
+  return activityStatus('Opens '+when)
+}
 function card(g,i){
   const released=!online||profile.available.includes(g.id)
   const date=profile?.dates?.[g.id]
-  const status=records[g.id]==='Completed'?'Completed':released&&records[g.id]?(online?'Unfinished':'In progress'):
-    released?(online?'Open':'Available'):!date?'Locked':'Upcoming'
-  const when=date?new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' IST':''
-  return `<article><h3>${g.title}</h3><p>${g.description}</p>
-  <div class="meta">${g.minutes} min &nbsp; ${status}${when&&status!=='Completed'?' from '+when:''}</div>
-  ${released&&records[g.id]!=='Completed'?primary('Play &nbsp; →','open:'+i):''}</article>`
+  const done=records[g.id]==='Completed'
+  const action=done?activityStatus('Completed',true):released?activityAction('game',g.title,'open:'+i):lockedStatus(date)
+  return `<article><div><h3>${g.title}</h3><p>${g.description}</p>
+    <div class="meta">${g.minutes} min${released&&!done&&records[g.id]?' · In progress':''}</div></div>${action}</article>`
 }
 function lessonSource(i){
   if(week===1&&i===0)return online?'videos/week-1-1.mp4':''
@@ -262,21 +281,19 @@ function resourceLabel(day){
   if(!online)return ''
   const a=profile.resources?.find(slot=>slot.week===week&&slot.day===day)
   if(a?.open)return ''
-  if(!a?.enabled)return '<small>Locked</small>'
-  if(a.date>profile.today)return '<small>Opens '+new Date(a.date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+'</small>'
-  return '<small>Coming soon</small>'
+  if(!a?.enabled||a.date>profile.today)return lockedStatus(a?.enabled?a.date:null)
+  return activityStatus('Coming soon')
 }
 function videoCard(i){
   const video=lessonSource(i)
   const title=videoTitle(i)
-  if(week===1&&i===0)return `<div class="day video-day"><article class="featured-video">
-    <div><h3>${title}</h3><p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p></div>
-    <div class="watch-area"><small>30 sec preview</small>${online?resourceLabel(1)||primary('Watch','watch:0'):'<small>Participants only</small>'}</div>
-  </article></div>`
-  const action=resourceLabel(1+i*2)||(!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
-    ?primary('Watch video','watch:'+i)
-    :`<a href="${video}">Watch video →</a>`)
-  return `<div class="day video-day"><article><h3>${title}</h3>${action}</article></div>`
+  const featured=week===1&&i===0
+  const action=resourceLabel(1+i*2)||(!video
+    ?activityStatus(featured?'Participants only':'Coming soon')
+    :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
+  return `<div class="day video-day"><article class="${featured?'featured-video':''}">
+    <div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':''}</div>
+    ${action}</article></div>`
 }
 function watch(i){
   const src=lessonSource(i)
@@ -307,7 +324,7 @@ function home(){
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<div class="progress-link">${button("Leaderboard ↓","jumpProgress","board-link")}</div><section class="hero"><div class="eyebrow">Week ${week} of 6</div>
+  show(`<section class="hero"><img class="week-photo" src="photos/${['lake','market','city','forest','journey','path'][week-1]}.webp" alt=""><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">
@@ -317,7 +334,7 @@ function home(){
     ${lesson.videos.map((video,i)=>`
       ${videoCard(i)}
       <div class="day game-day">${card(games[start+i],start+i)}</div>`).join('')}
-    <div class="day"><h3>Worksheet</h3>${resourceLabel(5)||button('Open worksheet','worksheet')}</div>
+    <div class="day worksheet-day"><h3>Worksheet</h3>${resourceLabel(5)||button('Open worksheet','worksheet')}</div>
   </section>
   </div>
   <aside class="board" tabindex="-1" aria-label="Leaderboard">
@@ -974,6 +991,7 @@ const actions={
   check:()=>state.target.length===state.selected.size&&state.target.every(i=>state.selected.has(i))?solved():tryAgain('Try adjusting your squares, or look again.'),
   next:()=>round===total?finish():(started=performance.now()-elapsed,elapsed=null,round++,newRound())
 }
+if(!attempt)document.querySelector('#board-jump').onclick=()=>actions.jumpProgress()
 app.onclick=e=>{
   const target=e.target.closest('button[data-action]')
   if(!target||target.disabled)return

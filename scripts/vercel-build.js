@@ -4,7 +4,7 @@ const source='remind/play/'
 const out='dist/'+source
 await mkdir(out,{recursive:true})
 await copyFile('public/robots.txt','dist/robots.txt')
-for(const name of ['access.js','app.js','catalogue.js','connected.js','admin.js','style.css','logo.svg','photos'])
+for(const name of ['access.js','app.js','catalogue.js','connected.js','admin.js','style.css','logo.svg','photos','fonts'])
   await cp(source+name,out+name,{recursive:true})
 const page=(await readFile(source+'index.html','utf8'))
   .replace('<head>','<head><base href="/remind/play/">')
