@@ -240,6 +240,17 @@ export function makeServer(db,origin){
           check(uuid(body.cohort)&&typeof body.enabled==='boolean'&&games.some(g=>g.id===body.game)&&playDate(body.release))
           return json(await rpc(action,{cohort:body.cohort,game:body.game,enabled:body.enabled,release:new Date(body.release).toISOString()}))
         }
+        if(action==='resetCode'){
+          check(uuid(body.member))
+          return await serialAccess(body.member,async()=>{
+            const member=(await report()).members.find(m=>m.id===body.member&&m.active)
+            check(member,403)
+            const code=Date.now().toString(36)+'-'+randomBytes(16).toString('hex')
+            // A separate namespace prevents a reset code from acting as an invitation.
+            await rpc('reissue',{member:member.id,invite:hash('reset:'+member.id+':'+code)})
+            return json({code})
+          })
+        }
         if(action==='revoke'){
           check(uuid(body.member))
           return await serialAccess(body.member,async()=>json(await rpc(action,{member:body.member})))
@@ -251,13 +262,13 @@ export function makeServer(db,origin){
         const saved=await rpc(action,{...data,invite:hash(invite)})
         return json({...saved,link:origin+root+'#invite='+invite})
       }
-      if(['register','playerLogin','setPassword'].includes(op)){
+      if(['register','playerLogin','setPassword','resetPlayer'].includes(op)){
         limit('players:'+req.socket.remoteAddress,120)
         const password=body.password
         if(typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72)
           return json({error:'Use at least 8 characters and at most 72 bytes for your password.'},400)
         const name=clean(body.name,30)
-        limit('name:'+hash(name.toLowerCase()),8)
+        limit((op==='resetPlayer'?'reset:':'name:')+hash(name.toLowerCase()),8)
         stage='programme'
         const data=await report()
         if(data.cohorts.length!==1)return json({error:'The organiser needs to finish setting up the programme.'},409)
@@ -271,6 +282,22 @@ export function makeServer(db,origin){
           cookie('remind',id,49*86400)
           cookie('playerLogin','1',49*86400)
           return json({ok:true})
+        }
+        if(op==='resetPlayer'){
+          const invalid=()=>json({error:'Check your name and code, or ask your organiser for a new code.'},400)
+          const code=String(body.code||'').trim().toLowerCase()
+          const age=Date.now()-parseInt(code.split('-')[0],36)
+          if(!member?.active||!/^[a-z0-9]{8,10}-[a-f0-9]{32}$/.test(code)||age<0||age>900000)return invalid()
+          return await serialAccess(member.id,async()=>{
+            const temporary=hash(token())
+            // Claim consumes the code atomically across Vercel instances.
+            const claimed=await db.rpc('claim',{invite:hash('reset:'+member.id+':'+code),session:temporary})
+            if(!claimed)return invalid()
+            await rpc('logout',{session:temporary})
+            if(!await db.changePlayerPassword(member.id,password))
+              return json({error:'No password account found. Contact your organiser.'},409)
+            return json({ok:true})
+          })
         }
         if(op==='setPassword'){
           const profile=await rpc('me',{session})

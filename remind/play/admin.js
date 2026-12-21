@@ -223,7 +223,7 @@ function render(){
   el('table').innerHTML=`<table><thead><tr><th>Participant</th>${weeks.map(w=>`<th>Week ${w}</th>`).join('')}<th>Overall</th><th>Access</th></tr></thead>
   <tbody>${filtered.map((m,i)=>`<tr><td><button data-history="${i}">${esc(m.name)}</button></td>${weeks.map(w=>`<td>${cell(m,w)}</td>`).join('')}
   <td>${percent(due.filter(a=>completed(m,a)).length,due.length)}</td>
-  <td>${!m.active?'Revoked':m.joined?'Joined':'Pending'} ${m.active?`<button data-revoke="${i}">Revoke</button>`:''}</td></tr>`).join('')}</tbody>
+  <td>${!m.active?'Revoked':m.joined?'Joined':'Pending'} ${m.active?`<button data-reset="${i}">Reset password</button> <button data-revoke="${i}">Revoke</button>`:''}</td></tr>`).join('')}</tbody>
   <tfoot><tr><th>Overall</th>${weeks.map(w=>{const list=scope.filter(a=>a.week===w);return '<td>'+percent(count(list),active.length*list.length)+'</td>'}).join('')}<td>${percent(done,total)}</td><td></td></tr></tfoot></table>`
   el('history').replaceChildren()
   el('table').onclick=run(async e=>{
@@ -232,6 +232,22 @@ function render(){
       const m=filtered[d.history]
       el('history').innerHTML=`<h3>${esc(m.name)} · Attempts</h3><table><thead><tr><th>Game</th><th>Started</th><th>Status</th><th>Finished</th><th>Points</th></tr></thead><tbody>${attempts.filter(t=>t.member===m.id).map(t=>`<tr><td>${esc(t.game)}</td><td>${fmt(t.started)}</td><td>${t.status}</td><td>${t.finished?fmt(t.finished):'—'}</td><td>${t.points??'—'}</td></tr>`).join('')}</tbody></table>`
       el('history').scrollIntoView()
+    }else if(d.reset!==undefined){
+      const m=filtered[d.reset]
+      if(!confirm('Have you verified '+m.name+'’s identity? Creating a code will sign them out and replace any previous code.'))return
+      const {code}=await admin('resetCode',{member:m.id})
+      const box=el('history')
+      box.innerHTML=`<h3>Reset password · ${esc(m.name)}</h3><p>Share privately with this participant only. Valid once for 15 minutes.</p><input aria-label="Reset code" readonly><button id="copy-code">Copy code</button><button id="hide-code">Close</button>`
+      const field=box.querySelector('input')
+      field.value=code
+      el('copy-code').onclick=async e=>{
+        const button=e.currentTarget
+        try{await navigator.clipboard.writeText(code);button.textContent='Copied'}
+        catch{field.select();button.textContent='Select and copy manually'}
+      }
+      el('hide-code').onclick=()=>box.replaceChildren()
+      setTimeout(()=>{if(field.isConnected)box.replaceChildren()},900000)
+      box.scrollIntoView({block:'center'})
     }else if(d.revoke!==undefined&&confirm('Sign this member out and disable their access?')){
       await admin('revoke',{member:filtered[d.revoke].id})
       await load()

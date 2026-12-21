@@ -27,6 +27,11 @@ export async function localDatabase(path){
       const salt=randomBytes(16).toString('hex')
       await db.query('insert into remind_private.test_auth values ($1,$2,$3)',[id,salt,await derive(password,salt,32)])
     },
+    async changePlayerPassword(id,password){
+      const salt=randomBytes(16).toString('hex')
+      const result=await db.query('update remind_private.test_auth set salt=$2,digest=$3 where id=$1 returning id',[id,salt,await derive(password,salt,32)])
+      return result.rows.length===1
+    },
     async playerLogin(id,password){
       const {rows:[row]}=await db.query('select salt,digest from remind_private.test_auth where id=$1',[id])
       return !!row&&timingSafeEqual(await derive(password,row.salt,32),new Uint8Array(row.digest))
@@ -79,6 +84,19 @@ export function supabase(env){
         email:'player-'+id+'@remind.invalid',password,email_confirm:true,app_metadata:{remind_member:id}
       })
       if(user.app_metadata?.remind_member!==id)throw Error('Player account was not linked')
+    },
+    async changePlayerPassword(id,password){
+      // Match the immutable member metadata and internal alias, never a display name.
+      for(let page=1;page<=100;page++){
+        const {users}=await send('/auth/v1/admin/users?page='+page+'&per_page=100',undefined,'GET')
+        const user=users.find(u=>u.id!==admin&&u.app_metadata?.remind_member===id&&u.email==='player-'+id+'@remind.invalid')
+        if(user){
+          const updated=await send('/auth/v1/admin/users/'+user.id,{password},'PUT')
+          return updated.id===user.id
+        }
+        if(users.length<100)break
+      }
+      return false
     },
     async playerLogin(id,password){
       const result=await send('/auth/v1/token?grant_type=password',{email:'player-'+id+'@remind.invalid',password})

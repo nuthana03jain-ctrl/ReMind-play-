@@ -108,6 +108,17 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
  const returned=(await call('playerLogin',account)).cookie
  await call('start',{game,id:randomUUID(),level:0},returned,409)
  await call('me',{},cookie,403)
+ const member=players[0].id
+ await call('admin/resetCode',{member},returned,401)
+ const {code}=await manage('resetCode',{member})
+ await call('me',{},returned,403)
+ const change={...account,code,password:randomUUID()}
+ await call('resetPlayer',{...change,name:'Player 1'},'',400)
+ await call('resetPlayer',change)
+ await call('resetPlayer',change,'',400)
+ await call('playerLogin',account,'',401)
+ const restored=await call('playerLogin',change)
+ await call('start',{game,id:randomUUID(),level:0},restored.cookie,409)
  await manage('revoke',{member:players[0].id})
  await call('playerLogin',account,'',401)
  const future=(await manage('cohort',{name:'Future',starts:'2099-01-01'})).id

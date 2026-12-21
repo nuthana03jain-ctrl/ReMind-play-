@@ -41,34 +41,48 @@ if(invite)promptUser('This link works once. Other players will see your display 
 else begin()
 
 function playerForm(mode='playerLogin',name=''){
+  const reset=mode==='resetPlayer'
   const setup=mode==='setPassword'
   const signIn=mode==='playerLogin'
-  const title=setup?'Set your password':signIn?'Participant sign in':'Create your account'
+  const title=reset?'Reset password':setup?'Set your password':signIn?'Participant sign in':'Create your account'
   document.querySelector('#help').onclick=()=>alert('Use your display name and password each time you play. New players can create an account here.')
   document.querySelector('#brand').onclick=null
   document.title=title+' · ReMind'
   main.innerHTML=access(false,`<form method="post" class="panel player-access">
-    <div><h1>${title}</h1><p>${setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for the leaderboard.'}</p></div>
+    <div><h1>${title}</h1><p>${reset?'Ask your organiser privately for a one-time code. It expires in 15 minutes.':setup?'Use this password when you return.':signIn?'Continue your weekly videos, games and worksheets.':'Choose a display name for the leaderboard.'}</p></div>
     <label>Display name<input name="name" autocomplete="username" maxlength="30" required ${setup?'readonly':''}></label>
-    <label>Password<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
-    ${signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
+    ${reset?'<label>Reset code<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>':''}
+    <label>${reset?'New password':'Password'}<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
+    ${reset?'<label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" required></label><p>Use at least 8 characters.</p>':signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
     <p role="alert"></p>
-    <button class="primary">${setup?'Save password':signIn?'Sign in':'Create account'}</button>
-    <button type="button">${setup?'Back to activities':signIn?'New to ReMind? Create account':'Already registered? Sign in'}</button>
+    ${signIn?'<button class="forgot" type="button">Forgot password?</button>':''}
+    <button class="primary">${reset?'Reset password':setup?'Save password':signIn?'Sign in':'Create account'}</button>
+    <button class="switch-mode" type="button">${reset?'Back to sign in':setup?'Back to activities':signIn?'New to ReMind? Create account':'Already registered? Sign in'}</button>
   </form>`)
   const form=main.querySelector('form')
   form.elements.name.value=name
-  form.querySelector('[type=button]').onclick=()=>setup?location.reload():playerForm(signIn?'register':'playerLogin',form.elements.name.value)
+  if(signIn)form.querySelector('.forgot').onclick=()=>playerForm('resetPlayer',form.elements.name.value)
+  form.querySelector('.switch-mode').onclick=()=>setup?location.reload():playerForm(signIn?'register':'playerLogin',form.elements.name.value)
   passwordEyes(form)
   form.onsubmit=async e=>{
     e.preventDefault()
     if(form.inert)return
     const values=Object.fromEntries(new FormData(form))
+    if(reset&&values.password!==values.confirm){
+      form.querySelector('[role=alert]').textContent='Passwords do not match.'
+      return
+    }
+    delete values.confirm
     form.inert=true
     form.querySelector('[role=alert]').textContent='Please wait…'
     try{
       await api(mode,values)
       if(!setup)sessionStorage.removeItem('remind-pending')
+      if(reset){
+        playerForm('playerLogin',values.name)
+        main.querySelector('[role=alert]').textContent='Password reset. Sign in with your new password.'
+        return
+      }
       location.reload()
     }catch(err){
       form.inert=false

@@ -401,3 +401,9 @@ body .password-wrap button.eye,.access .credentials .password-wrap button.eye,.a
 .board .progress .row{margin:10px 0 4px;font-size:14px;gap:4px}
 .board .initial{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#563977;background:#eee5fa}
 .board td:nth-child(2){overflow-wrap:anywhere;white-space:normal}
+.access .credentials button.forgot{justify-self:end;width:auto;padding:4px 0;min-height:40px;background:transparent;border:0;font-size:16px;color:var(--wine);text-decoration:underline;text-underline-offset:4px}
+.access .credentials [role=alert]:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .credentials .player-access{animation:enter-form .22s ease-out}
+ @keyframes enter-form{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+}
