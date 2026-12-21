@@ -42,7 +42,7 @@ export function makeServer(db,origin){
     const today=dayIST(Date.now())
     return lessons.flatMap((lesson,index)=>[1,3,5].map(day=>{
       const week=index+1,game='resource-'+week+'-'+day
-      const title=day===5?'Worksheet · '+lesson.title:week===1&&day===1?'Why Do I Keep Forgetting?':'Video '+(day===1?1:2)
+      const title=day===5?'Worksheet · '+lesson.title:(lesson.videoTitles?.[day===1?0:1]??'Video '+(day===1?1:2))
       const ready=day===5||week===1&&day===1
       const item=dates[game]??{enabled:ready,date:null}
       return {game,week,day,title,ready,resource:true,enabled:item.enabled,date:item.date,

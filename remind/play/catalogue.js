@@ -149,6 +149,24 @@ export function score100(id,level,raw){
 // Public weekly resources. Set video to the corresponding HTTPS lesson page.
 export const lessons = [
   {title:'Remember the details',theme:'Memory in everyday life',intro:'Why do we forget what we came into a room for? Explore everyday lapses through short videos, games and a worksheet.',
+    videoTitles:['Why Do I Keep Forgetting?', 'Simple Tricks to Remember More'],
+    affirmations:[
+      [
+        'I can be kind to myself when I forget. I can pause and retrace my steps.',
+        'I can give myself a moment to remember what I came here to do.',
+        'One forgotten detail doesn’t define me.',
+        'When my thoughts wander, I can gently bring them back to the task at hand.',
+        'I can ask for a reminder without feeling embarrassed.',
+        'I can slow down and finish one thought before moving to the next.'
+      ],[
+        'I can give my keys a regular home so I know where to find them.',
+        'I can connect a new name to something familiar.',
+        'I can use a short list to free my mind for what matters now.',
+        'I can picture what I need to do and where I’ll do it.',
+        'I can group things together to make a long list easier to remember.',
+        'I can say an important detail aloud to help it stick.'
+      ]
+    ],
     videos: ['', ''],tasks:[
     'Read these words twice, then cover them. Mango, lamp, key, scarf, river.',
     'Draw a familiar room and label three things you usually keep there.',

@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=remind-home'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=reflections-2'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -275,7 +275,7 @@ function lessonSource(i){
   return lessons[week-1].videos[i]
 }
 function videoTitle(i){
-  return week===1&&i===0?'Why Do I Keep Forgetting?':'Video '+(i+1)
+  return lessons[week-1].videoTitles?.[i]??'Video '+(i+1)
 }
 function resourceLabel(day){
   if(!online)return ''
@@ -304,17 +304,32 @@ function videoCard(i){
     :watched?button('<span aria-hidden="true">↻</span> Watch again','watch:'+i,'activity-action rewatch',`aria-label="Watch again — ${title}"`)
     :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
   return `<div class="day video-day"><article class="${featured?'featured-video':''}">
-    <div><div class="activity-kind">${featured?'Video 1':''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':''}</div>
+    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
     ${action}</article></div>`
+}
+const reflectionPositions=new Map()
+function nextReflection(key,messages){
+  const storageKey=key+':next'
+  let index=reflectionPositions.get(key)??0
+  try{
+    const saved=localStorage.getItem(storageKey)
+    if(saved!==null&&messages[Number(saved)])index=Number(saved)
+  }catch{}
+  const next=(index+1)%messages.length
+  reflectionPositions.set(key,next)
+  try{localStorage.setItem(storageKey,String(next))}catch{}
+  return messages[index]
 }
 function watch(i){
   const src=lessonSource(i)
   if(!src)return
   const key=videoKey(i)
   const first=week===1&&i===0
-  const message=first
-    ?'I can be kind to myself when I forget. I can pause and retrace my steps.'
-    :lessons[week-1].affirmations?.[i]||'I can take one small idea from this lesson and try it today.'
+  const messages=lessons[week-1].affirmations?.[i]??[
+    'I can take one small idea from this lesson and try it today.',
+    'I can practise at my own pace.',
+    'I can build a new habit one small step at a time.'
+  ]
   show(`<section class="panel lesson"><div class="eyebrow">Week ${week} · Video ${i+1}</div><h1>${videoTitle(i)}</h1>
     <div class="lesson-preview">
       ${first?'<p>Ever walked into a room and forgotten why? Explore how a change of surroundings can interrupt a thought.</p>':''}
@@ -322,7 +337,7 @@ function watch(i){
     </div>
     <div class="reflection" tabindex="-1" hidden>
       <div class="eyebrow">A thought to take with you</div>
-      <blockquote>“${message}”</blockquote>
+      <blockquote></blockquote>
       ${first?'<p>Next time you lose your train of thought, try asking yourself, “What was I doing just before this?”</p>':''}
       <button type="button" class="replay">↻ Watch again</button>
     </div>
@@ -333,6 +348,7 @@ function watch(i){
   const status=app.querySelector('.lesson [role=status]')
   video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
   video.onended=()=>{
+    reflection.querySelector('blockquote').textContent='“'+nextReflection(key,messages)+'”'
     watchedVideos.add(key)
     try{localStorage.setItem(key,'1')}catch{}
     preview.hidden=true
