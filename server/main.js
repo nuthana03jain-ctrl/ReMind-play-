@@ -1,3 +1,4 @@
+import {schedule,normaliseReport,standings} from './rules.js'
 import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
@@ -133,9 +134,9 @@ export function makeServer(db,origin){
           return stream.on('error',()=>res.destroy()).pipe(res)
         }
         const isPage=['admin/dashboard','admin/login',''].includes(file)
-        check(isPage||/^(access\.js|app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
+        check(isPage||/^(access\.js|app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|fonts\/(?:inter|fraunces)\.woff2|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
         if(file.startsWith('photos/'))res.setHeader('Cache-Control','private, max-age=86400')
-        const mime={js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}
+        const mime={woff2:"font/woff2",js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}
         res.setHeader('Content-Type',isPage?'text/html; charset=utf-8':mime[file.split('.').pop()])
         if(!file&&process.env.PRACTICE_PREVIEW==='1'&&new URL(req.url,origin).searchParams.get('access')!=='participant')return res.end(html)
         if(!file)return res.end(html.replace('src="app.js','src="connected.js').replace('<html ','<html data-online="true" ').replace('Demo mode · Progress is stored on this browser only.','ReMind · Private participant access'))
@@ -300,7 +301,7 @@ export function makeServer(db,origin){
           })
         }
         if(op==='setPassword'){
-          const profile=await rpc('me',{session})
+          const profile=await participant()
           check(member?.active&&profile.name===member.name,403)
           // Creation only. Never overwrite a password using a session cookie.
           await db.registerPlayer(member.id,password)
@@ -379,6 +380,7 @@ export function makeServer(db,origin){
           const profile=await participant()
           if(profile.records[game.id]==='Completed')return json({error:'You have already played this game.',record:profile.records[game.id]},409)
           if(!profile.available.includes(game.id))return json({error:'This game is currently locked.',closed:true},403)
+          if(!profile.available.includes(game.id))return json({error:'This game is only available on its scheduled date.',closed:true},403)
           const a=await rpc('start',{session,id,game:game.id,level:body.level,seed:randomInt(1,2147483647)})
           check(a.game===game.id&&a.level===body.level,409)
           if(recent.size>=500)recent.delete(recent.keys().next().value)
@@ -402,7 +404,7 @@ export function makeServer(db,origin){
           check(Array.isArray(moves)&&moves.length>0&&moves.length<=1200)
           const result=(async()=>{
             const points=await verify(a,moves)
-            const profile=await rpc('me',{session})
+            const profile=await participant()
             if(profile.records[a.game]==='Completed')return rpc('attempt',{session,id})
             return rpc('finish',{session,id,points})
           })()
