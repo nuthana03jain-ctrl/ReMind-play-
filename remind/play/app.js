@@ -259,7 +259,7 @@ function activityStatus(label='Locked',done=false){
 }
 function lockedStatus(date){
   if(!date||date<=profile.today)return activityStatus()
-  const when=new Date(date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
+  const when=new Date(date+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:date.slice(0,4)===profile.today?.slice(0,4)?undefined:'numeric',timeZone:'UTC'})
   return activityStatus('Opens '+when)
 }
 function card(g,i){
