@@ -12,3 +12,23 @@ const page=(await readFile(source+'index.html','utf8'))
   .replace('src="app.js','src="connected.js')
   .replace('Demo mode · Progress is stored on this browser only.','ReMind · Private participant access')
 await writeFile(out+'index.html',page)
+
+// Verify production credentials before replacing a working deployment.
+// Never print request bodies, user data or environment values.
+if(process.env.VERCEL_ENV==='production'){
+  const {supabase}=await import('../server/database.js')
+  const {normaliseReport}=await import('../server/rules.js')
+  const db=supabase(process.env)
+  let stage='programme database'
+  try{
+    const report=normaliseReport(await db.rpc('report',{}))
+    if(report.cohorts.length!==1)throw Error()
+    stage='activity schedule'
+    await db.resources(report.cohorts[0].id)
+    stage='organiser account'
+    if(!await db.verifyOrganiser())throw Error()
+    console.log('ReMind production database, schedule and organiser checks passed')
+  }catch(err){
+    throw Error('ReMind production check failed at '+stage+' (HTTP '+(err.upstreamStatus||'unavailable')+'). Check production settings.')
+  }
+}

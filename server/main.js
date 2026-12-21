@@ -81,6 +81,7 @@ export function makeServer(db,origin){
       res.writeHead(status,{'Content-Type':'application/json'})
       res.end(JSON.stringify(value))
     }
+    let stage='request'
     try{
       const path=new URL(req.url,origin).pathname
       if(req.method==='GET'&&(path==='/'||path===root.slice(0,-1))){
@@ -144,8 +145,14 @@ export function makeServer(db,origin){
       check(req.method==='POST'&&file.startsWith('api/'),404)
       check(req.headers.origin===origin&&req.headers['content-type']==='application/json',403)
       let raw=''
-      req.setEncoding('utf8')
-      for await(const part of req){raw+=part;check(raw.length<=48000,413)}
+      // Vercel can parse JSON before invoking the Node handler.
+      if(req.body!==undefined){
+        raw=typeof req.body==='string'?req.body:JSON.stringify(req.body)
+        check(raw.length<=48000,413)
+      }else{
+        req.setEncoding('utf8')
+        for await(const part of req){raw+=part;check(raw.length<=48000,413)}
+      }
       const body=JSON.parse(raw)
       check(body&&typeof body==='object')
       const op=file.slice(4)
@@ -251,12 +258,14 @@ export function makeServer(db,origin){
           return json({error:'Use at least 8 characters and at most 72 bytes for your password.'},400)
         const name=clean(body.name,30)
         limit('name:'+hash(name.toLowerCase()),8)
+        stage='programme'
         const data=await report()
         if(data.cohorts.length!==1)return json({error:'The organiser needs to finish setting up the programme.'},409)
         const cohort=data.cohorts[0].id
         const member=data.members.find(m=>m.cohort===cohort&&m.name.toLowerCase()===name.toLowerCase())
         const secret=token()
         const open=async()=>{
+          stage='session'
           const id=token()
           await rpc('claim',{invite:hash(secret),session:hash(id)})
           cookie('remind',id,49*86400)
@@ -273,7 +282,9 @@ export function makeServer(db,origin){
         }
         if(op==='register'){
           if(member)return json({error:'That name is taken. Sign in or choose another display name.'},409)
+          stage='registration'
           const {id}=await rpc('invite',{cohort,name,invite:hash(secret)})
+          stage='account'
           try{await db.registerPlayer(id,password)}
           catch(err){
             await rpc('revoke',{member:id})
@@ -282,6 +293,7 @@ export function makeServer(db,origin){
           return await open()
         }
         const denied=()=>json({error:'Check your display name and password or contact the organiser.'},401)
+        stage='authentication'
         if(!member?.active||!await db.playerLogin(member.id,password).catch(err=>{
           if(err.upstreamStatus===400||err.upstreamStatus===422)return false
           throw err
@@ -289,6 +301,7 @@ export function makeServer(db,origin){
         return await serialAccess(member.id,async()=>{
           // Re-check after authentication so a concurrent revocation always wins.
           if(!(await report()).members.some(m=>m.id===member.id&&m.active))return denied()
+          stage='renewal'
           await rpc('reissue',{member:member.id,invite:hash(secret)})
           return open()
         })
@@ -376,6 +389,12 @@ export function makeServer(db,origin){
     }catch(err){
       if(err.code==='P1002')return json({error:'This game is closed.',closed:true},403)
       const status=err.status||(['23505','P1001'].includes(err.code)?409:err instanceof SyntaxError?400:503)
+      if(status===503){
+        const upstream=Number(err.upstreamStatus)||0
+        console.error('ReMind service failure',{stage,upstream})
+        if(upstream===429)return json({error:'Too many requests. Please wait a minute and try again.'},429)
+        return json({error:'Service unavailable. Please retry. ('+stage+'-'+upstream+')'},503)
+      }
       json({error:({401:'Sign in again.',403:'Access unavailable. Check your sign-in or game date.',409:'Already in use or no longer available.',422:'The game could not be verified.',429:'Please wait a minute and try again.',503:'Service unavailable. Please retry.'})[status]||'Check your details and try again.'},status)
     }
   })

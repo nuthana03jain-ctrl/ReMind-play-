@@ -40,7 +40,9 @@ export async function localDatabase(path){
 }
 
 export function supabase(env){
-  const {SUPABASE_URL:url,SUPABASE_SECRET_KEY:key,ADMIN_USER_ID:admin}=env
+  const url=env.SUPABASE_URL?.trim().replace(/(?:\/rest\/v1)?\/?$/,'')
+  const key=env.SUPABASE_SECRET_KEY?.trim()
+  const admin=env.ADMIN_USER_ID?.trim()
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!key||!admin)throw Error('Configure Supabase URL, secret key and admin user ID')
   async function send(path,body,method='POST',access){
     const res=await fetch(url+path,{method,headers:{apikey:key,...(access?{Authorization:'Bearer '+access}:{}),'Content-Type':'application/json'},
@@ -83,6 +85,10 @@ export function supabase(env){
       return result.user?.app_metadata?.remind_member===id&&result.user.id!==admin
     },
     rpc:(op,payload)=>send('/rest/v1/rpc/remind_api',{op,payload}),
+    async verifyOrganiser(){
+      const user=await send('/auth/v1/admin/users/'+encodeURIComponent(admin),undefined,'GET')
+      return user.id===admin
+    },
     async recover(email,redirect){
       const user=await send('/auth/v1/admin/users/'+admin,undefined,'GET')
       if(user.email?.toLowerCase()===email.toLowerCase())
