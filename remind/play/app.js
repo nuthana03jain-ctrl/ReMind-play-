@@ -242,15 +242,25 @@ function exit(){
 }
 if(!attempt)document.querySelector('#back').onclick=exit
 document.querySelector('#brand').onclick=e=>{e.preventDefault();exit()}
+function activityAction(kind,title,action,href){
+  const video=kind==='video'
+  const label=video?'Watch video':'Play game'
+  const icon=video
+    ?'<circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/>'
+    :'<path d="M7 5h10c3 0 4 4 5 11 .4 3.4-2.4 4.5-4.5 2.2L15 15.5H9l-2.5 2.7C4.4 20.5 1.6 19.4 2 16 3 9 4 5 7 5Z"/><path d="M6 10.5h4M8 8.5v4M15 11.5h.2M18 9.5h.2"/>'
+  const content=`<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">${icon}</svg>${label}`
+  const aria=`aria-label="${label} — ${title}"`
+  return href?`<a class="activity-action" href="${href}" ${aria}>${content}</a>`:button(content,action,'activity-action',aria)
+}
 function card(g,i){
   const released=!online||profile.available.includes(g.id)
   const date=profile?.dates?.[g.id]
-  const status=records[g.id]==='Completed'?'Completed':released&&records[g.id]?(online?'Unfinished':'In progress'):
-    released?(online?'Open':'Available'):!date?'Locked':'Upcoming'
+  const done=records[g.id]==='Completed'
   const when=date?new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' IST':''
-  return `<article><h3>${g.title}</h3><p>${g.description}</p>
-  <div class="meta">${g.minutes} min &nbsp; ${status}${when&&status!=='Completed'?' from '+when:''}</div>
-  ${released&&records[g.id]!=='Completed'?primary('Play &nbsp; →','open:'+i):''}</article>`
+  const action=done?'<small class="done">✓ Completed</small>':released?activityAction('game',g.title,'open:'+i):
+    `<small>${when?'Opens '+when:'Locked'}</small>`
+  return `<article><div><h3>${g.title}</h3><p>${g.description}</p>
+    <div class="meta">${g.minutes} min${released&&!done&&records[g.id]?' · In progress':''}</div></div>${action}</article>`
 }
 function lessonSource(i){
   if(week===1&&i===0)return online?'videos/week-1-1.mp4':''
@@ -270,14 +280,13 @@ function resourceLabel(day){
 function videoCard(i){
   const video=lessonSource(i)
   const title=videoTitle(i)
-  if(week===1&&i===0)return `<div class="day video-day"><article class="featured-video">
-    <div><h3>${title}</h3><p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p></div>
-    <div class="watch-area"><small>30 sec preview</small>${online?resourceLabel(1)||primary('Watch','watch:0'):'<small>Participants only</small>'}</div>
-  </article></div>`
-  const action=resourceLabel(1+i*2)||(!video?'<small>Coming soon</small>':/\.mp4(?:$|[?#])/i.test(video)
-    ?primary('Watch video','watch:'+i)
-    :`<a href="${video}">Watch video →</a>`)
-  return `<div class="day video-day"><article><h3>${title}</h3>${action}</article></div>`
+  const featured=week===1&&i===0
+  const action=resourceLabel(1+i*2)||(!video
+    ?`<small>${featured?'Participants only':'Coming soon'}</small>`
+    :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
+  return `<div class="day video-day"><article class="${featured?'featured-video':''}">
+    <div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':''}</div>
+    ${action}</article></div>`
 }
 function watch(i){
   const src=lessonSource(i)
