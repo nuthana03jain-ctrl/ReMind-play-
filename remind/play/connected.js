@@ -1,5 +1,5 @@
 import {access,passwordEyes} from './access.js'
-import {mount} from './app.js?v=reflections-2'
+import {mount} from './app.js?v=weekly-agenda-1'
 const main=document.querySelector('main')
 async function api(op,body={}){
   let response

@@ -534,3 +534,6 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .lesson .replay{background:white;color:var(--wine);border:1px solid #c7778c;border-radius:12px}
 .lesson [role=status]:empty{display:none}
 .lesson .reflection .replay{margin-inline:auto}.lesson>button[data-action=exit]{margin-top:18px}
+.week-photo[src$="/care.webp"]{object-position:50% 24%}
+.week-photo[src$="/prepare.webp"]{object-position:50% 91%}
+@media(min-width:651px){.hero h1{max-width:50%;text-wrap:balance}}

@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=reflections-2'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=weekly-agenda-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -385,7 +385,7 @@ function home(){
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero"><img class="week-photo" src="photos/${['lake','market','city','forest','journey','path'][week-1]}.webp" alt=""><div class="eyebrow">Week ${week} of 6</div>
+  show(`<section class="hero"><img class="week-photo" src="photos/${lessons[week-1].photo}.webp" alt=""><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">

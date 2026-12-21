@@ -27,3 +27,34 @@ Unsplash photographs from the [sample collection](https://github.com/reireynoso/
 - city — [thomas-q-1636458-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/thomas-q-1636458-unsplash.jpg)
 - journey — [carl-nenzen-loven-1636789-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/carl-nenzen-loven-1636789-unsplash.jpg)
 - cave — [nick-matz-1636953-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/nick-matz-1636953-unsplash.jpg)
+
+## Weekly banners
+
+- memory — [phil-hearing-1636593-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/phil-hearing-1636593-unsplash.jpg)
+- choices — [dan-gold-298710-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/dan-gold-298710-unsplash.jpg)
+- routine — [rachel-park-366508-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/rachel-park-366508-unsplash.jpg)
+- calm — [daniel-sessler-1635710-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/daniel-sessler-1635710-unsplash.jpg)
+- prepare — [alexander-redl-185764-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/alexander-redl-185764-unsplash.jpg)
+- care — [Doclab blog photograph](https://github.com/codewithsadee/doclab/blob/2e80bf4bda924222a785cb8ac1a0c3217d7de61e/assets/images/blog-card.jpg)
+
+MIT License
+
+Copyright (c) 2022 Sadee
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
