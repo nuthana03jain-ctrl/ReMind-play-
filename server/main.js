@@ -1,4 +1,3 @@
-import {schedule,normaliseReport,standings} from './rules.js'
 import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'

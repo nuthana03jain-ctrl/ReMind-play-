@@ -5,9 +5,10 @@ async function api(op,body={}){
   let response
   try{
     response=await fetch('./api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(body),signal:AbortSignal.timeout(25000)})
-  }catch{throw Error('Check your connection and retry.')}
-  const data=await response.json()
+      body:JSON.stringify(body),signal:globalThis.AbortSignal?.timeout?.(25000)})
+  }catch{throw Object.assign(Error('Check your connection and retry.'),{status:0})}
+  const data=await response.json().catch(()=>null)
+  if(!data)throw Object.assign(Error('ReMind returned an unexpected response. Please retry.'),{status:response.status||502})
   if(!response.ok)throw Object.assign(Error(data.error),{record:data.record,closed:data.closed,status:response.status})
   return data
 }
@@ -21,13 +22,28 @@ async function begin(){
       invite=null
       sessionStorage.removeItem('remind-pending')
     }
-    const profile=await api('me')
+    const profile=await api('me').catch(async error=>{
+      if(error.status!==0&&!(error.status>=500))throw error
+      await new Promise(resolve=>setTimeout(resolve,800))
+      return api('me')
+    })
     let pending
     try{pending=JSON.parse(sessionStorage.getItem('remind-pending'))}catch{}
     mount(document,{api,profile,pending,setup:()=>playerForm('setPassword',profile.name)})
   }catch(error){
     if([401,403].includes(error.status))return playerForm()
-    promptUser('Could not open your activities. Check your connection.','Retry')
+    if(error.status===undefined)console.error('Activity startup failed',error)
+    const message=error.status===undefined?'ReMind could not display your activities. Reload the page to try again.':
+      error.status===429?'Too many requests. Please wait a minute before retrying.':
+      error.status>=500?'ReMind is temporarily unavailable. Please try again shortly.':error.message
+    promptUser(message,'Retry')
+    if(error.status===undefined)main.querySelector('button').onclick=()=>location.reload()
+    if(!invite){
+      const login=document.createElement('button')
+      login.textContent='Back to sign in'
+      login.onclick=()=>playerForm()
+      main.querySelector('.actions').append(login)
+    }
   }
 }
 function promptUser(message,label){

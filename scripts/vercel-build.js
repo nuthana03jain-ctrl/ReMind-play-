@@ -1,3 +1,5 @@
+// Fail the build if the deployed API cannot start.
+import '../api/remind.js'
 import {mkdir,copyFile,readFile,writeFile,cp} from 'node:fs/promises'
 
 const source='remind/play/'
