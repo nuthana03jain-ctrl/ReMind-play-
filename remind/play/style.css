@@ -559,3 +559,4 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
  .aurora .stars{width:12%;top:25%}
  .aurora .eyebrow{font-size:11px}
 }
+.grid:has(>.object:nth-child(4):last-child){max-width:340px;margin-inline:auto}

@@ -8,12 +8,12 @@ export const games = [
  ['find-the-connection','Find the Connection','Look for a theme linking the clues.','Read the three clues and choose what links them.',3],
  ['pattern-detective','Pattern Detective','Discover what comes next in a sequence.','Look at the pattern and choose what comes next.',4],
  ['word-shuffle','Word Shuffle','Unscramble the letters to solve each clue.','Tap the letters in order to spell the word that fits the clue.',3],
- ['picture-swap','Picture Swap','Swap photo tiles to piece the picture together.','Tap two tiles to swap them until the picture matches the original.',4],
+ ['picture-swap','Picture Swap','Swap illustrated tiles to piece the picture together.','Tap two tiles to swap them until the picture matches the original.',4],
  ['number-rush','Number Rush','Chase the next number across a shuffled board.','Tap the numbers shown. Count up, count down, then find the even numbers.',3],
  ['mystery-room','The Mystery Room','Follow the clues to unlock a room.','Solve four clues, then enter the digits in order to unlock the door.',4]
 ].map(([id,title,description,instructions,minutes=4])=>({id,title,description,instructions,minutes}))
 export const levels=['Easy','Medium','Advanced']
-export const objects=['Dog', 'Cat', 'Zebra', 'Soup', 'Camera', 'Basketball', 'Cow', 'Parrot', 'Car', 'Bridge', 'Waterfall', 'Monitor']
+export const objects=['Mug', 'Laptop', 'Journal', 'Radio', 'Tulips', 'Reader', 'Chalkboard', 'Camera', 'Teapot', 'Books', 'Cupcake', 'Pencils', 'Plant', 'Clock', 'Window', 'Bicycle']
 export const inks={Red:'#b52929',Blue:'#194cba',Green:'#137044',Purple:'#7c299f'}
 export const groceries=['Rice','Milk','Bread','Eggs','Apples','Tea','Carrots','Lemons','Yogurt','Beans','Tomatoes','Onions','Bananas','Oats','Spinach','Coffee','Almonds','Peas']
 export const landmarks=[

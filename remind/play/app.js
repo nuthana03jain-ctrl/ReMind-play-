@@ -1,10 +1,13 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=rose-2'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=illustrations-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
 const online=!!api
 let practice=false
 let seed,active,moves=[],verified=null,busy=false
+// Keep the scored shuffle size stable so in-flight moves still verify.
+let picturePool=objects
+const picturePath=item=>'photos/'+(item==='Camera'?'Blossom':item)+'.webp'
 const random=()=>seed===undefined?Math.random():(seed=seed*16807%2147483647)/2147483647
 const waitForFlip=attempt?fn=>fn():setTimeout
 let retryAction
@@ -427,7 +430,7 @@ function intro(i){
   if(online&&['memory-flip','whats-missing','picture-swap'].includes(game.id)){
     for(const item of objects){
       const photo=new Image()
-      photo.src='photos/'+item+'.webp'
+      photo.src=picturePath(item)
     }
   }
   const options=modes(game)
@@ -444,7 +447,7 @@ function intro(i){
         <label><input type="radio" name="level" value="${n}" ${n===0?'checked':''}><span>${option}</span></label>`).join('')}
       </div>
     </fieldset>
-    <p class="small">${practice?'Practice only. Your first score and leaderboard time stay the same.':'Only your first completed game counts towards the leaderboard. You can practise afterwards.'}</p>
+    <p class="small">${practice?'Practice only.':'Only your first completed game counts towards the leaderboard. You can practise afterwards.'}</p>
     ${primary(practice?'Start practice':'Start game','start')}
   </section>`)
   const field=app.querySelector('#player-name')
@@ -501,6 +504,8 @@ function start(restart=false){
   launch(restart)
 }
 function launch(restart){
+  const offset=seed===undefined?0:seed%objects.length
+  picturePool=seed===undefined?objects:objects.concat(objects).slice(offset,offset+12)
   beginRun()
   playing=true
   if(!practice)track(restart?'game_restarted':'game_started')
@@ -509,7 +514,7 @@ function launch(restart){
   total=game.id==='spot-the-difference'?3+level:game.id==='memory-flip'?4+level*2:game.id==='colour-confusion'?6:3
   if(game.id==='pattern-detective')questionSet=shuffle(sequences[level]).slice(0,3)
   if(game.id==='word-shuffle')questionSet=shuffle(wordBank[level]).slice(0,3)
-  if(game.id==='picture-swap')questionSet=shuffle(objects).slice(0,3)
+  if(game.id==='picture-swap')questionSet=shuffle(picturePool).slice(0,3)
   if(game.id==='mystery-room'){digits=[];total=4}
   prepareVariation()
   newRound()
@@ -533,7 +538,6 @@ function finish(){
     if(dialog.open)dialog.close()
     celebrate()
     return show(`<section class="panel"><div class="eyebrow">Practice complete</div><h1>Well done!</h1>
-      <p>Your first score and time are unchanged.</p>
       <div class="actions">${primary('Return to activities','exit')}${button('Play again','practice:'+games.indexOf(game))}</div></section>`)
   }
   if(attempt){verified=score100(game.id,level,rewards.points);return}
@@ -569,6 +573,23 @@ function confirmFinish(data){
 const previousDraws=new Map()
 function varied(pool,draw){
   if(attempt)return draw
+  if(pool===objects){
+    // Keep a shuffled queue across rounds and difficulty changes. Practice
+    // cycles through the entire gallery before reusing a picture.
+    const key=profileKey()+':gallery:'+game.id
+    let queue=previousDraws.get(key)
+    if(!queue)try{queue=JSON.parse(localStorage.getItem(key))}catch{}
+    if(!Array.isArray(queue))queue=[]
+    const remaining=[...new Set(queue.filter(item=>objects.includes(item)))]
+    const unseen=objects.filter(item=>!remaining.includes(item))
+    const all=remaining.concat(practice?shuffle(unseen):unseen)
+    const selected=practice?all.slice(0,draw.length):draw
+    const unused=all.filter(item=>!selected.includes(item))
+    const rest=practice?unused.concat(shuffle(selected)):unused
+    previousDraws.set(key,rest)
+    try{localStorage.setItem(key,JSON.stringify(rest))}catch{}
+    return selected
+  }
   const key=profileKey()+':last-draw:'+game.id+':'+level+':'+round
   let selected=draw
   if(practice){
@@ -628,14 +649,14 @@ function solved(){
 }
 const grid=(cols,html)=>`<div class="grid" style="--cols:${cols}">${html}</div>`
 function flip(){
-  const deck=varied(objects,shuffle(objects).slice(0,total))
+  const deck=varied(objects,shuffle(picturePool).slice(0,total))
   state={deck:shuffle([...deck,...deck]),pairs:0,open:[],matched:new Set()}
   drawCards()
 }
 function drawCards(keepPosition=false){
   frame(grid(4,state.deck.map((item,i)=>{
     const visible=state.matched.has(i)||state.open.includes(i)
-    return button(visible?`<img alt="" src="photos/${item}.webp">`:'✧','flip:'+i,visible?'marked':'back',
+    return button(visible?`<img alt="" src="${picturePath(item)}">`:'✧','flip:'+i,visible?'marked':'back',
       `aria-label="Card ${i+1} ${visible?item:'face down'}" ${visible?'disabled':''}`)
   }).join('')),keepPosition)
 }
@@ -663,18 +684,18 @@ function reveal(i){
     timer=waitForFlip(()=>{state.open=[];drawCards(true)},850)
   }
 }
-const collection=items=>grid(items.length>6?4:3,items.map(item=>{
-  return `<div class="object"><img alt="" src="photos/${item}.webp">${item}</div>`
+const collection=items=>grid(items.length===4?2:items.length>6?4:3,items.map(item=>{
+  return `<div class="object"><img alt="" src="${picturePath(item)}">${item}</div>`
 }).join(''))
 function missing(){
-  state.items=varied(objects,shuffle(objects).slice(0,3+level+round))
+  state.items=varied(objects,shuffle(picturePool).slice(0,3+level+round))
   state.answer=pick(state.items)
   frame('<p>Take a moment to remember these objects.</p>'+collection(state.items)+
     '<div class="actions">'+primary('Hide objects','hide')+'</div>')
 }
 function recall(){
   const remaining=state.items.filter(x=>x!==state.answer)
-  const distractors=shuffle(objects.filter(x=>!state.items.includes(x))).slice(0,3)
+  const distractors=shuffle(picturePool.filter(x=>!state.items.includes(x))).slice(0,3)
   frame('<p>Which object disappeared?</p>'+collection(remaining)+choices([state.answer,...distractors]))
 }
 function choices(items){
@@ -946,7 +967,7 @@ function pictureSwap(){
   const tiles=shuffle(Array.from({length:size*size},(_,i)=>i))
   if(tiles.every((v,i)=>v===i))tiles.reverse()
   state={tiles,size,item,selected:-1,moves:0,explanation:'You put the picture back together.'}
-  frame(`<div class="model"><img src="photos/${item}.webp" alt="Original picture of a ${item}"><span>Tap two pieces to swap them.</span></div>
+  frame(`<div class="model"><img src="${picturePath(item)}" alt="Original picture of a ${item}"><span>Tap two pieces to swap them.</span></div>
     <div class="mosaic" style="--size:${size}">${tiles.map((_,i)=>button('','piece:'+i)).join('')}</div>
     <div class="actions">${button('Show a move','pictureHint')}</div>`)
   paintPicture()
@@ -966,7 +987,7 @@ function paintPicture(){
     el.classList.toggle('suggest',state.suggestion?.includes(i)??false)
     el.setAttribute('aria-pressed',i===selected)
     el.setAttribute('aria-label',`Position ${i+1}, piece ${id+1}`)
-    el.innerHTML=`<img draggable="false" alt="" src="photos/${item}.webp" style="left:-${id%size*100}%;top:-${Math.floor(id/size)*100}%">`
+    el.innerHTML=`<img draggable="false" alt="" src="${picturePath(item)}" style="left:-${id%size*100}%;top:-${Math.floor(id/size)*100}%">`
   })
   feedback(`${correct} of ${tiles.length} in place · ${state.moves} swaps`)
 }
