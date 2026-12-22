@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=illustrations-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=pantry-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -427,7 +427,7 @@ function intro(i){
   if(online&&!profile.available.includes(games[i].id))return home()
   practice=records[games[i].id]==='Completed'
   game=games[i]
-  if(online&&['memory-flip','whats-missing','picture-swap'].includes(game.id)){
+  if(online&&game.id==='memory-flip'){
     for(const item of objects){
       const photo=new Image()
       photo.src=picturePath(item)
@@ -702,10 +702,14 @@ function choices(items){
   state.options=shuffle(items)
   return '<div class="actions">'+state.options.map((x,i)=>button(x,'answer:'+i)).join('')+'</div>'
 }
+function itemArt(item){
+  return `<img src="${picturePath(item)}" alt="" class="item-art">`
+}
 function pattern(){
   const size=3+level
   const cells=Array.from({length:size**2},(_,i)=>i)
   state={size,cells,target:varied(cells,shuffle(cells).slice(0,2+round+level)),selected:new Set()}
+  state.marker=varied(groceries,[groceries[(state.target[0]+round*5)%groceries.length]])[0]
   drawGrid(true)
 }
 function drawGrid(study,keepPosition=false){
@@ -713,7 +717,7 @@ function drawGrid(study,keepPosition=false){
   frame(`<p>${study?'Remember the marked squares.':'Choose '+target.length+' squares.'}</p>`+
     grid(size,cells.map(i=>{
       const on=study?target.includes(i):selected.has(i)
-      return button(on?'◆':'','tile:'+i,on?'chosen':'',`aria-label="Row ${1+Math.floor(i/size)}, column ${1+i%size}" aria-pressed="${on}" ${study?'disabled':''}`)
+      return button(on?itemArt(state.marker):'','tile:'+i,on?'chosen':'',`aria-label="Row ${1+Math.floor(i/size)}, column ${1+i%size}" aria-pressed="${on}" ${study?'disabled':''}`)
     }).join(''))+'<div class="actions">'+(study?primary('Hide pattern','recall'):primary('Check pattern','check')+button('Look again','study'))+'</div>',keepPosition)
 }
 function colour(){
@@ -735,12 +739,12 @@ function basket(){
 function studyList(){
   state.selected.clear()
   frame(`<p>Remember these ${state.target.length} groceries.</p>
-    <ul class="shopping">${state.target.map(item=>`<li>${item}</li>`).join('')}</ul>
+    <ul class="shopping">${state.target.map(item=>`<li>${itemArt(item)}${item}</li>`).join('')}</ul>
     <div class="actions">${primary('Hide list and shop','shop')}</div>`)
 }
 function shop(){
   frame(`<p>What was on your list?</p>
-    <div class="shopping">${state.options.map((item,i)=>button(item,'grocery:'+i,'','aria-pressed="false"')).join('')}</div>
+    <div class="shopping">${state.options.map((item,i)=>button(itemArt(item)+item,'grocery:'+i,'','aria-pressed="false"')).join('')}</div>
     <div class="actions">${primary('Check basket','verify')}${button('Review list','review')}</div>`)
   updateBasket()
 }

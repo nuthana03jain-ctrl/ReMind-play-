@@ -13,9 +13,9 @@ export const games = [
  ['mystery-room','The Mystery Room','Follow the clues to unlock a room.','Solve four clues, then enter the digits in order to unlock the door.',4]
 ].map(([id,title,description,instructions,minutes=4])=>({id,title,description,instructions,minutes}))
 export const levels=['Easy','Medium','Advanced']
-export const objects=['Mug', 'Laptop', 'Journal', 'Radio', 'Tulips', 'Reader', 'Chalkboard', 'Camera', 'Teapot', 'Books', 'Cupcake', 'Pencils', 'Plant', 'Clock', 'Window', 'Bicycle']
 export const inks={Red:'#b52929',Blue:'#194cba',Green:'#137044',Purple:'#7c299f'}
 export const groceries=['Rice','Milk','Bread','Eggs','Apples','Tea','Carrots','Lemons','Yogurt','Beans','Tomatoes','Onions','Bananas','Oats','Spinach','Coffee','Almonds','Peas']
+export const objects=['Mug', 'Laptop', 'Journal', 'Radio', 'Tulips', 'Reader', 'Chalkboard', 'Camera', 'Teapot', 'Books', 'Cupcake', 'Pencils', 'Plant', 'Clock', 'Window', 'Bicycle', ...groceries, 'Honey', 'Strawberries']
 export const landmarks=[
   ['Sun',50,34,'Look at the shape of the sun.','whole sun','crescent sun'],
   ['Birds',148,33,'Count the birds in the sky.','two birds','three birds'],
