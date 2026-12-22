@@ -148,7 +148,7 @@ export function score100(id,level,raw){
 
 // Public weekly resources. Set video to the corresponding HTTPS lesson page.
 export const lessons = [
-  {title:'Remember the details',theme:'Memory in practice',intro:'Try simple memory retraining exercises to help you focus and recall names, tasks and everyday details.',photo:'memory',
+  {title:'Remember the details',theme:'Memory in practice',intro:'Practise remembering a name, a plan or where you left your keys. Start with one detail that matters to you.',photo:'memory',
     videoTitles:['Why Do I Keep Forgetting?', 'Simple Tricks to Remember More'],
     affirmations:[
       [
@@ -171,27 +171,27 @@ export const lessons = [
     'Read these words twice, then cover them. Mango, lamp, key, scarf, river.',
     'Draw a familiar room and label three things you usually keep there.',
     'Without looking back, write down the five words. What helped you remember?']},
-  {title:'Organise and recall',theme:'Making choices with confidence',intro:'Learn to pause, weigh your options and choose what matters most to you.',photo:'choices',
+  {title:'Organise and recall',theme:'Making choices with confidence',intro:'When you have a choice to make, pause and ask yourself what feels right for your health and your day.',photo:'choices',
     videos: ['', ''],tasks:[
     'Group these groceries into pairs that make sense to you. Rice, milk, apples, oats, curd, pears.',
     'Draw a grid with three rows and three columns. Put a star at the centre and a circle at the top left.',
     'Cover your work. Draw the grid again and list the grocery pairs from memory.']},
-  {title:'Spot small changes',theme:'Small habits that last',intro:'Notice what triggers a habit and learn how to build a routine you can stick with.',photo:'routine',
+  {title:'Spot small changes',theme:'Small habits that last',intro:'Choose a small habit and pair it with something you already do, like making your morning tea.',photo:'routine',
     videos: ['', ''],tasks:[
     'Compare these lists. Tea, lime, rose, sun, cup. Tea, line, rose, son, cup. Write the words that changed.',
     'Draw a house with two windows, a blue door and a tree. Draw it again with three small changes.',
     'Circle each change. Which detail was hardest to spot?']},
-  {title:'Make connections',theme:'Finding calm in busy moments',intro:'Recognise how stress feels in your body and explore simple ways to ease tension.',photo:'calm',
+  {title:'Make connections',theme:'Finding calm in busy moments',intro:'Notice where you feel tension. Give yourself a moment to breathe and explore what helps you unwind.',photo:'calm',
     videos: ['', ''],tasks:[
     'What links a needle, a button and thread? Add a fourth related object.',
     'Continue each pattern by two steps. 3, 6, 9, 12 … and circle, square, square, circle, square, square …',
     'Write three clues that point to one everyday object. Put the answer on the back.']},
-  {title:'Words and pictures',theme:'Getting ready for treatment',intro:'Explore prehabilitation and how movement, nutrition and rest can help you prepare for treatment.',photo:'prepare',
+  {title:'Words and pictures',theme:'Getting ready for treatment',intro:'Planning for treatment? Learn how rest, nourishment and gentle movement can fit into your prehabilitation plan.',photo:'prepare',
     videos: ['', ''],tasks:[
     'Unscramble these everyday words. PUC, KOOB, ELBAT.',
     'Draw the three objects in a row. Cover your drawing.',
     'Draw them again with the first and last objects swapped. Check against the first drawing.']},
-  {title:'Follow the clues',theme:'Your gynaecological health',intro:'Learn which changes to discuss with your gynaecologist and how to prepare for your next visit.',photo:'care',
+  {title:'Follow the clues',theme:'Your gynaecological health',intro:'Get to know what’s usual for your body and find the words to talk about changes with your gynaecologist.',photo:'care',
     videos: ['', ''],tasks:[
     'Put these numbers in ascending order. 18, 7, 12, 4, 21, 9.',
     'Find the three-digit code. The first digit is 2 + 3. The next is one less. The last is twice the second.',

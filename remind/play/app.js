@@ -1,8 +1,9 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=weekly-agenda-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=practice-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
 const online=!!api
+let practice=false
 let seed,active,moves=[],verified=null,busy=false
 const random=()=>seed===undefined?Math.random():(seed=seed*16807%2147483647)/2147483647
 const waitForFlip=attempt?fn=>fn():setTimeout
@@ -175,7 +176,7 @@ if(online){
       (force||new Date(Date.now()+19800000).toISOString().slice(0,10)!==profile.today)){
       api('me').then(next=>{
         if(busy||playing||!app.querySelector('.library'))return
-        if(next.today===profile.today&&JSON.stringify(next.resources)===JSON.stringify(profile.resources)&&JSON.stringify(next.dates)===JSON.stringify(profile.dates)&&JSON.stringify(next.records)===JSON.stringify(records))return
+        if(next.today===profile.today&&JSON.stringify(next.available)===JSON.stringify(profile.available)&&JSON.stringify(next.resources)===JSON.stringify(profile.resources)&&JSON.stringify(next.dates)===JSON.stringify(profile.dates)&&JSON.stringify(next.records)===JSON.stringify(records))return
         Object.assign(profile,next)
         records=profile.records
         week=profile.week
@@ -235,8 +236,8 @@ function exit(){
   if(!playing)return home()
   popup('Leave this activity?',online?'You can start fresh next time. Your progress in this game will reset.':'Your current round will be lost. You can start again anytime.',()=>{
     clearTimeout(timer)
-    if(online)api('abandon',{id:active}).catch(()=>{})
-    track('game_abandoned')
+    if(online&&!practice)api('abandon',{id:active}).catch(()=>{})
+    if(!practice)track('game_abandoned')
     home()
   })
 }
@@ -266,7 +267,8 @@ function card(g,i){
   const released=!online||profile.available.includes(g.id)
   const date=profile?.dates?.[g.id]
   const done=records[g.id]==='Completed'
-  const action=done?activityStatus('Completed',true):released?activityAction('game',g.title,'open:'+i):lockedStatus(date)
+  const action=done?`<div class="practice-actions">${activityStatus('Completed',true)}
+    ${released?button('↻ Play again','practice:'+i,'activity-action rewatch',`aria-label="Play again — ${g.title} (practice only)"`):''}</div>`:released?activityAction('game',g.title,'open:'+i):lockedStatus(date)
   return `<article><div><div class="activity-kind">Game ${i%2+1}</div><h3>${g.title}</h3><p>${g.description}</p>
     <div class="meta">${g.minutes} min${released&&!done&&records[g.id]?' · In progress':''}</div></div>${action}</article>`
 }
@@ -379,13 +381,14 @@ function showWorksheet(tasks){
     <div class="actions">${button('Back to week','exit')}${primary('Print or save PDF','printSheet')}</div></section>`)
 }
 function home(){
+  practice=false
   retryAction=null
   confetti.replaceChildren()
   playing=false
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero"><img class="week-photo" src="photos/${lessons[week-1].photo}.webp" alt=""><div class="eyebrow">Week ${week} of 6</div>
+  show(`<section class="hero"><img class="week-photo" src="photos/${lessons[week-1].photo}.webp?v=women-1" alt=""><div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
   <p>${lesson.intro}</p></section>
   <div class="overview"><div class="activities">
@@ -410,7 +413,8 @@ function home(){
   leaderboard()
 }
 function intro(i){
-  if(records[games[i].id]==='Completed')return home()
+  if(online&&!profile.available.includes(games[i].id))return home()
+  practice=records[games[i].id]==='Completed'
   game=games[i]
   if(online&&['memory-flip','whats-missing','picture-swap'].includes(game.id)){
     for(const item of objects){
@@ -432,8 +436,8 @@ function intro(i){
         <label><input type="radio" name="level" value="${n}" ${n===0?'checked':''}><span>${option}</span></label>`).join('')}
       </div>
     </fieldset>
-    ${online?'<p class="small">Up to 100 points. Once completed, this game locks.</p>':''}
-    ${primary('Start game','start')}
+    <p class="small">${practice?'Practice only. Your first score and leaderboard time stay the same.':'Only your first completed game counts towards the leaderboard. You can practise afterwards.'}</p>
+    ${primary(practice?'Start practice':'Start game','start')}
   </section>`)
   const field=app.querySelector('#player-name')
   field.readOnly=online
@@ -444,7 +448,7 @@ function intro(i){
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)start()}
 }
 function start(restart=false){
-  if(online&&(restart||records[game.id]==='Completed'))return home()
+  if(online&&restart)return home()
   clearTimeout(timer)
   if(!restart)level=Number(app.querySelector('input[name=level]:checked').value)
   if(!restart){
@@ -460,8 +464,20 @@ function start(restart=false){
     if(!online){
       try{localStorage.setItem(nameKey,player)}catch{}
       loadProgress()
-      if(records[game.id]==='Completed')return home()
+      practice=records[game.id]==='Completed'
     }
+  }
+  if(practice){
+    active=seed=sceneIndex=undefined
+    moves=[]
+    if(!online)return launch(restart)
+    return request('Opening practice…',()=>api('me'),next=>{
+      if(next.name!==profile.name)return location.reload()
+      Object.assign(profile,next)
+      records=next.records
+      if(!next.available.includes(game.id)||records[game.id]!=='Completed')return home()
+      launch(false)
+    })
   }
   if(online){
     const payload={id:crypto.randomUUID(),game:game.id,level}
@@ -479,7 +495,7 @@ function start(restart=false){
 function launch(restart){
   beginRun()
   playing=true
-  track(restart?'game_restarted':'game_started')
+  if(!practice)track(restart?'game_restarted':'game_started')
   round=1
   if(game.id==='find-the-connection')questionSet=shuffle(connections[level]).slice(0,3)
   total=game.id==='spot-the-difference'?3+level:game.id==='memory-flip'?4+level*2:game.id==='colour-confusion'?6:3
@@ -487,6 +503,7 @@ function launch(restart){
   if(game.id==='word-shuffle')questionSet=shuffle(wordBank[level]).slice(0,3)
   if(game.id==='picture-swap')questionSet=shuffle(objects).slice(0,3)
   if(game.id==='mystery-room'){digits=[];total=4}
+  prepareVariation()
   newRound()
 }
 function newRound(){
@@ -497,12 +514,20 @@ function frame(content,keepPosition=false,label='',done=0){
   const flip=game.id==='memory-flip'
   const spotGame=game.id==='spot-the-difference'
   const value=label?done:flip?state.pairs:round-1
-  show(`<section class="panel"><div class="row">${button('← Exit','exit')}${online||attempt?'':button('Restart','restart')}</div>
+  show(`<section class="panel"><div class="row">${button('← Exit','exit')}${practice?'<b>Practice</b>':online||attempt?'':button('Restart','restart')}</div>
   <h1>${game.title}</h1><b>${label?label+' '+done:spotGame?'Differences found 0':flip?'Pairs found '+value:'Round '+round} of ${total}</b>${bar(value,total)}
   ${content}<p role="status" id="feedback"></p></section>`,keepPosition)
 }
 function feedback(msg){document.querySelector('#feedback').textContent=msg}
 function finish(){
+  if(practice){
+    playing=false
+    if(dialog.open)dialog.close()
+    celebrate()
+    return show(`<section class="panel"><div class="eyebrow">Practice complete</div><h1>Well done!</h1>
+      <p>Your first score and time are unchanged.</p>
+      <div class="actions">${primary('Return to activities','exit')}${button('Play again','practice:'+games.indexOf(game))}</div></section>`)
+  }
   if(attempt){verified=score100(game.id,level,rewards.points);return}
   if(online){
     playing=false
@@ -531,6 +556,61 @@ function confirmFinish(data){
   <p>You took a little time for your mind today.</p><b>${game.title} · ${total} ${game.id==='mystery-room'?'clues collected':game.id==='memory-flip'?'pairs found':game.id==='spot-the-difference'?'differences found':'rounds played'}</b>
   ${summary}<div class="actions">${primary('Return to activities','exit')}</div></section>`)
 }
+// Remember only item indices. Scored games and the server verifier always
+// keep the original seeded draw. Practice favours items outside the last set.
+const previousDraws=new Map()
+function varied(pool,draw){
+  if(attempt)return draw
+  const key=profileKey()+':last-draw:'+game.id+':'+level+':'+round
+  let selected=draw
+  if(practice){
+    let last=previousDraws.get(key)
+    if(!last)try{last=JSON.parse(localStorage.getItem(key))}catch{}
+    const used=new Set(Array.isArray(last)?last:[])
+    const order=shuffle(pool)
+    const fresh=order.filter(item=>!used.has(pool.indexOf(item)))
+    const repeats=order.filter(item=>used.has(pool.indexOf(item)))
+    selected=fresh.concat(repeats).slice(0,draw.length)
+  }
+  const indices=selected.map(item=>pool.indexOf(item))
+  previousDraws.set(key,indices)
+  try{localStorage.setItem(key,JSON.stringify(indices))}catch{}
+  return selected
+}
+let roomPuzzles
+function prepareVariation(){
+  const pool={
+    'find-the-connection':connections[level],
+    'pattern-detective':sequences[level],
+    'word-shuffle':wordBank[level],
+    'picture-swap':objects
+  }[game.id]
+  if(pool)questionSet=varied(pool,questionSet)
+  if(game.id==='mystery-room'){
+    const count=varied([2,3,4,5,6],[level?3:4])[0]
+    roomPuzzles=practice?practicePuzzles(count):rooms[level][1]
+  }
+}
+function practicePuzzles(count){
+  const digits=['1','2','3','4','5','6','7','8','9']
+  const alternatives=n=>shuffle(digits.filter(d=>d!==String(n))).slice(0,3)
+  const [icon,other]=level?['star','moon']:['leaf','flower']
+  const icons=shuffle([...Array(count).fill(icon),...Array(8-count).fill(other)])
+  const number=pick([3,4,5,6,7,8,9])
+  const word=['THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][number-3]
+  const letters=shuffle(word)
+  if(letters.join('')===word)letters.push(letters.shift())
+  const step=level?-2:2
+  const end=level?pick([1,2,3]):pick([7,8,9])
+  const series=[3,2,1].map(n=>end-step*n).join(', ')
+  const lock=pick([2,3,4,5,6,7,8])
+  return [
+    ['A painted window','How many '+(level?'stars':'leaves')+' can you see?',String(count),alternatives(count),'Count only the '+icon+' shapes.','There are '+count+' '+icon+' shapes.',icons.join(' ')],
+    ['A folded note','Unscramble '+letters.join(' ')+'. Which number is it?',String(number),alternatives(number),'Start with '+word[0]+'.',word+' is the number '+number+'.'],
+    ['A row of tiles','Which digit follows '+series+'?',String(end),alternatives(end),'Look at the gaps.',(level?'Subtract':'Add')+' two each time to reach '+end+'.'],
+    ['The hidden key','Which digit lies between '+(lock-1)+' and '+(lock+1)+'?',String(lock),alternatives(lock),'Count forward one step from '+(lock-1)+'.',lock+' sits between the two numbers.']
+  ]
+}
 function solved(){
   if(game.id!=='number-rush')recordSuccess(!state.retried)
   celebrate()
@@ -540,7 +620,7 @@ function solved(){
 }
 const grid=(cols,html)=>`<div class="grid" style="--cols:${cols}">${html}</div>`
 function flip(){
-  const deck=shuffle(objects).slice(0,total)
+  const deck=varied(objects,shuffle(objects).slice(0,total))
   state={deck:shuffle([...deck,...deck]),pairs:0,open:[],matched:new Set()}
   drawCards()
 }
@@ -579,7 +659,7 @@ const collection=items=>grid(items.length>6?4:3,items.map(item=>{
   return `<div class="object"><img alt="" src="photos/${item}.webp">${item}</div>`
 }).join(''))
 function missing(){
-  state.items=shuffle(objects).slice(0,3+level+round)
+  state.items=varied(objects,shuffle(objects).slice(0,3+level+round))
   state.answer=pick(state.items)
   frame('<p>Take a moment to remember these objects.</p>'+collection(state.items)+
     '<div class="actions">'+primary('Hide objects','hide')+'</div>')
@@ -596,7 +676,7 @@ function choices(items){
 function pattern(){
   const size=3+level
   const cells=Array.from({length:size**2},(_,i)=>i)
-  state={size,cells,target:shuffle(cells).slice(0,2+round+level),selected:new Set()}
+  state={size,cells,target:varied(cells,shuffle(cells).slice(0,2+round+level)),selected:new Set()}
   drawGrid(true)
 }
 function drawGrid(study,keepPosition=false){
@@ -610,7 +690,7 @@ function drawGrid(study,keepPosition=false){
 function colour(){
   const names=Object.keys(inks)
   const options=level?['1','2','3','4']:names
-  const word=pick(options)
+  const [word]=varied(options,[pick(options)])
   state.answer=pick(options.filter(x=>x!==word))
   const display=level?Array(Number(state.answer)).fill(['ONE','TWO','THREE','FOUR'][word-1]).join(' '):word.toUpperCase()
   frame(`<p>${level?'How many words are shown?':'What colour is the ink?'}</p>
@@ -618,7 +698,9 @@ function colour(){
 }
 function basket(){
   const options=shuffle(groceries).slice(0,5+round+level*2)
-  state={options,target:shuffle(options).slice(0,2+level+round),selected:new Set()}
+  const target=varied(groceries,shuffle(options).slice(0,2+level+round))
+  const choices=practice?shuffle([...target,...options.filter(x=>!target.includes(x)).slice(0,options.length-target.length)]):options
+  state={options:choices,target,selected:new Set()}
   studyList()
 }
 function studyList(){
@@ -758,6 +840,7 @@ function scene(second){
 }
 function differences(){
   sceneIndex=sceneIndex===undefined?pick(artwork.map((_,i)=>i)):(sceneIndex+1)%artwork.length
+  sceneIndex=varied(artwork.map((_,i)=>i),[sceneIndex])[0]
   if(!attempt&&!online)try{localStorage.setItem(sceneKey,String(sceneIndex))}catch{}
   const [title,landmarks]=sceneDetails[sceneIndex]
   state={details:landmarks,hinted:new Set(),changes:shuffle(landmarks.map((_,i)=>i)).slice(0,total),found:new Set()}
@@ -906,7 +989,8 @@ function pictureHint(){
 function numberRush(){
   rewards.previous=false
   const size=3+level
-  const sequence=Array.from({length:size*size},(_,i)=>round===2?size*size-i:(i+1)*(round===3?2:1))
+  const [offset]=varied([0,1,2,3,4,5,6],[0])
+  const sequence=Array.from({length:size*size},(_,i)=>(offset+(round===2?size*size-i:i+1))*(round===3?2:1))
   const title=['Count up','Count down','Even numbers'][round-1]
   state={sequence,index:0,chain:0,best:0}
   frame(`<div class="rush-head"><span>${title}</span><strong role="status" id="target">Tap ${sequence[0]}</strong></div>
@@ -951,8 +1035,8 @@ function codeStrip(){
   return `<div class="series code" aria-label="Clues collected">${[0,1,2,3].map(i=>`<span>${digits[i]??'·'}</span>`).join('')}</div>`
 }
 function room(){
-  const [title,puzzles]=rooms[level]
-  const [name,prompt,answer,others,hint,explanation,icons]=puzzles[round-1]
+  const [title]=rooms[level]
+  const [name,prompt,answer,others,hint,explanation,icons]=roomPuzzles[round-1]
   state={answer,hint,explanation}
   const shapes={
     leaf:'<path fill="#306f59" d="M4 36Q0 7 35 4Q39 37 4 36"/><path stroke="#fff" d="M4 36L27 13"/>',
@@ -982,7 +1066,7 @@ function door(){
   app.querySelector('#lock').onsubmit=e=>{
     e.preventDefault()
     const code=app.querySelector('input').value
-    if(online)moves.push('unlock:'+(/^\d{4}$/.test(code)?code:''))
+    if(online&&!practice)moves.push('unlock:'+(/^\d{4}$/.test(code)?code:''))
     if(code!==digits.join(''))return tryAgain('Check the order of the four digits above.')
     recordSuccess(!state.retried)
     stopClock()
@@ -1037,7 +1121,7 @@ const actions={
     leaderboard()
   },
   board:leaderboard,
-  refresh:()=>location.reload(),open:intro,exit,start:()=>start(),restart:()=>start(true),
+  refresh:()=>location.reload(),open:intro,practice:intro,exit,start:()=>start(),restart:()=>start(true),
   flip:reveal,hide:()=>frame('<p>One object has been removed.</p><div class="actions">'+primary('Show remaining objects','show')+'</div>'),
   show:recall,answer,
   study:()=>{state.retried=true;state.selected.clear();drawGrid(true)},recall:()=>drawGrid(false),
@@ -1056,7 +1140,7 @@ if(!attempt)document.querySelector('#board-jump').onclick=()=>actions.jumpProgre
 app.onclick=e=>{
   const target=e.target.closest('button[data-action]')
   if(!target||target.disabled)return
-  if(online&&playing&&!['restart','exit'].includes(target.dataset.action))moves.push(target.dataset.action)
+  if(online&&!practice&&playing&&!['restart','exit'].includes(target.dataset.action))moves.push(target.dataset.action)
   const [name,i]=target.dataset.action.split(':')
   actions[name](Number(i))
 }

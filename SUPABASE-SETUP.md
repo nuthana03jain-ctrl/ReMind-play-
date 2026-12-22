@@ -11,9 +11,9 @@
 
 Run `npm test` and `python3 tests/pilot.py` with Chromium and Python Playwright installed. These use local PostgreSQL-compatible storage. Repeat the test with synthetic participants on the hosted project before inviting real people. Confirm access controls, recovery, retention and deletion procedures. Avoid medical information. Keep CSV exports private. Share the same /remind/play/ address with all participants. Anyone who can open the hosted page can register and see the leaderboard. Players choose a unique display name and password. Supabase stores a generated login alias ending in @remind.invalid per member. These accounts have no email recovery. Existing signed-in players should set their password before leaving. One attempt is enforced per account, so using another name creates a separate record. Server elapsed time includes pauses and network delay.
 
-## One play per participant and game
+## One scored completion per participant and game
 
-Only completion locks a game across all levels. Leaving or refreshing allows a fresh start with a new timer. Submitting a saved result again is safe. Existing duplicate completions are retained and the best result counts once. The single-server guard uses the participant's one active session and checks saved progress on every start. Apply migration 005 for database enforcement. The offline demo is separate and allows practice.
+The first completion fixes the score and time across all levels. While the game is open, Play again checks access and runs practice locally without writing an attempt. Leaving or refreshing allows a fresh start with a new timer. Submitting a saved result again is safe. Existing duplicate completions are retained and the best result counts once. The single-server guard uses the participant's one active session and checks saved progress on every start. Apply migration 005 for database enforcement. The offline demo is separate and allows practice.
 
 ## Calendar and scoring update
 

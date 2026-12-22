@@ -30,11 +30,11 @@ Unsplash photographs from the [sample collection](https://github.com/reireynoso/
 
 ## Weekly banners
 
-- memory — [phil-hearing-1636593-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/phil-hearing-1636593-unsplash.jpg)
+- memory — [taisiia-stupak-1617497-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/taisiia-stupak-1617497-unsplash.jpg)
 - choices — [dan-gold-298710-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/dan-gold-298710-unsplash.jpg)
 - routine — [rachel-park-366508-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/rachel-park-366508-unsplash.jpg)
 - calm — [daniel-sessler-1635710-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/daniel-sessler-1635710-unsplash.jpg)
-- prepare — [alexander-redl-185764-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/alexander-redl-185764-unsplash.jpg)
+- prepare — [wesley-tingey-1637703-unsplash.jpg](https://raw.githubusercontent.com/reireynoso/photo-project/8118d8a9b705df44b3fe91030b64e1d5993e6000/Sample%20Pics%20to%20Upload/wesley-tingey-1637703-unsplash.jpg)
 - care — [Doclab blog photograph](https://github.com/codewithsadee/doclab/blob/2e80bf4bda924222a785cb8ac1a0c3217d7de61e/assets/images/blog-card.jpg)
 
 MIT License
