@@ -1,5 +1,5 @@
-import {access,passwordEyes} from './access.js'
-import {mount} from './app.js?v=pantry-1'
+import {access,passwordEyes} from './access.js?v=mobile-1'
+import {mount} from './app.js?v=mobile-1'
 const main=document.querySelector('main')
 async function api(op,body={}){
   let response
@@ -55,8 +55,8 @@ function playerForm(mode='playerLogin',name=''){
     <label>${reset?'New password':'Password'}<input name="password" type="password" autocomplete="${signIn?'current':'new'}-password" minlength="8" required></label>
     ${reset?'<label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" required></label><p>Use at least 8 characters.</p>':signIn?'':'<p class="small">Use at least 8 characters. Other players see your display name, score and time.</p>'}
     <p role="alert"></p>
-    ${signIn?'<button class="forgot" type="button">Forgot password?</button>':''}
     <button class="primary">${reset?'Reset password':setup?'Save password':signIn?'Sign in':'Create account'}</button>
+    ${signIn?'<button class="forgot" type="button">Forgot password?</button>':''}
     <button class="switch-mode" type="button">${reset?'Back to sign in':setup?'Back to activities':signIn?'New to ReMind? Create account':'Already registered? Sign in'}</button>
   </form>`)
   const form=main.querySelector('form')

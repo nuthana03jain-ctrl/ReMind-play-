@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=pantry-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=mobile-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -218,6 +218,11 @@ const button=(label,action,cls='',attributes='')=>`<button class="${cls}" data-a
 const primary=(label,action)=>button(label,action,'primary')
 const bar=(value,max)=>`<progress aria-label="Progress" value="${value}" max="${max}"></progress>`
 function show(html,keepPosition=false){
+  if(warmLesson&&!html.includes('lesson-preview')){
+    warmLesson.removeAttribute('src')
+    warmLesson.load()
+    warmLesson=null
+  }
   app.innerHTML=html
   if(!attempt)document.querySelector('#board-jump').hidden=!app.querySelector('.board')
   if(!attempt)document.querySelector('#back').hidden=busy||!!app.querySelector('.programme')
@@ -326,6 +331,30 @@ const stars=`<svg class="stars" viewBox="0 0 100 160" aria-hidden="true" fill="n
   <path d="M53 3Q53 28 35 28Q53 28 53 53Q53 28 71 28Q53 28 53 3Z"/>
   <path fill="currentColor" d="M27 88Q27 108 13 108Q27 108 27 128Q27 108 41 108Q27 108 27 88ZM54 124Q54 136 45 136Q54 136 54 148Q54 136 63 136Q54 136 54 124Z"/>
 </svg>`
+// Reuse the same media element to avoid a second authenticated range request.
+let warmLesson,lessonObserver
+function prepareLesson(){
+  lessonObserver?.disconnect()
+  const watchButton=app.querySelector('[data-action="watch:0"]')
+  const network=navigator.connection
+  if(!online||week!==1||!watchButton||network?.saveData||/2g/.test(network?.effectiveType)||!window.IntersectionObserver)return
+  lessonObserver=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting)||!watchButton.isConnected)return
+    lessonObserver.disconnect()
+    const video=document.createElement('video')
+    video.preload='metadata'
+    video.playsInline=true
+    video.src=lessonSource(0)+'#t=0.1'
+    warmLesson=video
+    setTimeout(()=>{
+      if(warmLesson!==video)return
+      warmLesson=null
+      video.removeAttribute('src')
+      video.load()
+    },45000)
+  })
+  lessonObserver.observe(watchButton)
+}
 function watch(i){
   const src=lessonSource(i)
   if(!src)return
@@ -347,7 +376,14 @@ function watch(i){
       <button type="button" class="replay">↻ Watch again</button>
     </div>
     <p role="status"></p>${button('Back to week','exit')}</section>`)
-  const video=app.querySelector('video')
+  let video=app.querySelector('video')
+  if(first&&warmLesson&&!warmLesson.error){
+    video.replaceWith(warmLesson)
+    video=warmLesson
+    warmLesson=null
+    video.controls=true
+    video.setAttribute('aria-label',videoTitle(i))
+  }
   const reflection=app.querySelector('.reflection')
   const status=app.querySelector('.lesson [role=status]')
   video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
@@ -377,7 +413,12 @@ function watch(i){
   }
   video.onplaying=()=>{status.textContent=''}
   // Display an opening frame without autoplay or a publicly hosted thumbnail.
-  video.src=src+'#t=0.1'
+  video.preload='auto'
+  if(!video.src)video.src=src+'#t=0.1'
+  if(video.readyState<2){
+    status.textContent='Loading video…'
+    video.onloadeddata=()=>{status.textContent=''}
+  }
 
 }
 function worksheet(){
@@ -421,6 +462,7 @@ function home(){
     <div class="board-body" aria-live="polite">Loading standings…</div>
   </aside></div>
   ${online?`<div class="actions"><strong>${player}</strong>${profile.needsPassword?button('Set password','setup'):''}${button('Sign out','signout')}</div><p class="privacy">The leaderboard shows your name, score and time to other players.</p>`:''}`)
+  prepareLesson()
   leaderboard()
 }
 function intro(i){

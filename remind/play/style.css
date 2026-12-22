@@ -566,3 +566,8 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .shopping .item-art{width:min(100%,72px);aspect-ratio:1;border-radius:10px}
 .shopping button[aria-pressed=true]::before{position:absolute;right:3px;top:3px;background:#285948;border-radius:50%;width:22px;line-height:22px}
 .grid button.chosen .item-art{width:82%;height:82%;border-radius:20%;pointer-events:none}
+@media(max-width:650px){
+ .access .credentials form.panel{gap:10px}
+ .access .credentials input:not([type=checkbox]){height:46px}
+ .access .credentials button.forgot{justify-self:center;margin:0}
+}

@@ -1,3 +1,4 @@
+import {schedule,normaliseReport,standings} from './rules.js'
 import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
@@ -112,9 +113,9 @@ export function makeServer(db,origin){
         }
         if(file==='videos/week-1-1.mp4'){
           check(cookies.remind,401)
-          const member=await db.rpc('me',{session})
+          const [member,data]=await Promise.all([db.rpc('me',{session}),report()])
           check(member,403)
-          const slots=await participantResources(member,await report())
+          const slots=await participantResources(member,data)
           check(slots.find(a=>a.game==='resource-1-1')?.open,403)
           check(db.lesson,404)
           const range=req.headers.range
@@ -398,6 +399,7 @@ export function makeServer(db,origin){
           const profile=await participant()
           if(profile.records[game.id]==='Completed')return json({error:'You have already played this game.',record:profile.records[game.id]},409)
           if(!profile.available.includes(game.id))return json({error:'This game is currently locked.',closed:true},403)
+          if(!profile.available.includes(game.id))return json({error:'This game is only available on its scheduled date.',closed:true},403)
           const a=await rpc('start',{session,id,game:game.id,level:body.level,seed:randomInt(1,2147483647)})
           check(a.game===game.id&&a.level===body.level,409)
           if(recent.size>=500)recent.delete(recent.keys().next().value)
@@ -422,7 +424,7 @@ export function makeServer(db,origin){
           const result=(async()=>{
             const points=await verify(a,moves)
             // Only this member's completion history is needed, not a full cohort report.
-            const profile=await rpc('me',{session})
+            const profile=await participant()
             if(profile.records[a.game]==='Completed')return rpc('attempt',{session,id})
             return rpc('finish',{session,id,points})
           })()
