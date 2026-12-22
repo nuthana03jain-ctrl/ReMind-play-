@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=aurora-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=rose-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -339,7 +339,7 @@ function watch(i){
       <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     </div>
     <div class="reflection" hidden>
-      <div class="aurora">${stars}<div class="eyebrow">A thought to keep</div>
+      <div class="aurora">${stars}<img class="cameo" src="photos/minnie.svg" alt="Minnie Mouse"><div class="eyebrow">A thought to keep</div>
       <blockquote aria-live="polite"></blockquote></div>
       <button type="button" class="replay">↻ Watch again</button>
     </div>
