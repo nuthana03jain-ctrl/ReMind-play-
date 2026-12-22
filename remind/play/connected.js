@@ -1,5 +1,5 @@
 import {access,passwordEyes} from './access.js'
-import {mount} from './app.js?v=rose-1'
+import {mount} from './app.js?v=rose-2'
 const main=document.querySelector('main')
 async function api(op,body={}){
   let response

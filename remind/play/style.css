@@ -545,8 +545,7 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 }
 .aurora .stars{position:absolute;right:-1%;top:0;height:100%;width:16%;opacity:.24;z-index:-1}
 .aurora::after{content:"✦";position:absolute;left:6%;top:15%;font-size:24px;opacity:.28}
-.lesson .reflection .aurora{padding:22px 8% 30px}
-.reflection .cameo{display:block;width:88px;height:auto;margin:0 auto 12px}
+.lesson .reflection .aurora{padding:30px 8%}
 .aurora .eyebrow{color:inherit;letter-spacing:.18em}
 .hero.aurora h1,.hero.aurora p{max-width:100%;color:inherit;margin:0 auto}
 .hero.aurora h1{font:520 clamp(31px,4.3vw,54px)/1.08 var(--serif);letter-spacing:-.04em;margin:12px auto}

@@ -135,7 +135,7 @@ export function makeServer(db,origin){
           return stream.on('error',()=>res.destroy()).pipe(res)
         }
         const isPage=['admin/dashboard','admin/login',''].includes(file)
-        check(isPage||/^(access\.js|app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|fonts\/(?:inter|fraunces)\.woff2|photos\/minnie\.svg|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
+        check(isPage||/^(access\.js|app\.js|catalogue\.js|connected\.js|admin\.js|logo\.svg|style\.css|fonts\/(?:inter|fraunces)\.woff2|photos\/[a-zA-Z]+\.webp)$/.test(file),404)
         if(file.startsWith('photos/'))res.setHeader('Cache-Control','private, max-age=86400')
         const mime={woff2:"font/woff2",js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}
         res.setHeader('Content-Type',isPage?'text/html; charset=utf-8':mime[file.split('.').pop()])
