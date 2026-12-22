@@ -148,7 +148,7 @@ export function score100(id,level,raw){
 
 // Public weekly resources. Set video to the corresponding HTTPS lesson page.
 export const lessons = [
-  {title:'Remember the details',theme:'Memory in practice',intro:'Practise remembering a name, a plan or where you left your keys. Start with one detail that matters to you.',photo:'memory',
+  {title:'Remember the details',theme:'Memory in practice',intro:'Practise remembering a name, a plan or where you left your keys. Start with one detail that matters to you.',affirmation:'I give myself time to remember, one detail at a time.',
     videoTitles:['Why Do I Keep Forgetting?', 'Simple Tricks to Remember More'],
     affirmations:[
       [
@@ -171,27 +171,27 @@ export const lessons = [
     'Read these words twice, then cover them. Mango, lamp, key, scarf, river.',
     'Draw a familiar room and label three things you usually keep there.',
     'Without looking back, write down the five words. What helped you remember?']},
-  {title:'Organise and recall',theme:'Making choices with confidence',intro:'When you have a choice to make, pause and ask yourself what feels right for your health and your day.',photo:'choices',
+  {title:'Organise and recall',theme:'Making choices with confidence',intro:'When you have a choice to make, pause and ask yourself what feels right for your health and your day.',affirmation:'I can pause, weigh my options and trust my choice.',
     videos: ['', ''],tasks:[
     'Group these groceries into pairs that make sense to you. Rice, milk, apples, oats, curd, pears.',
     'Draw a grid with three rows and three columns. Put a star at the centre and a circle at the top left.',
     'Cover your work. Draw the grid again and list the grocery pairs from memory.']},
-  {title:'Spot small changes',theme:'Small habits that last',intro:'Choose a small habit and pair it with something you already do, like making your morning tea.',photo:'routine',
+  {title:'Spot small changes',theme:'Small habits that last',intro:'Choose a small habit and pair it with something you already do, like making your morning tea.',affirmation:'I can start small and begin again tomorrow.',
     videos: ['', ''],tasks:[
     'Compare these lists. Tea, lime, rose, sun, cup. Tea, line, rose, son, cup. Write the words that changed.',
     'Draw a house with two windows, a blue door and a tree. Draw it again with three small changes.',
     'Circle each change. Which detail was hardest to spot?']},
-  {title:'Make connections',theme:'Finding calm in busy moments',intro:'Notice where you feel tension. Give yourself a moment to breathe and explore what helps you unwind.',photo:'calm',
+  {title:'Make connections',theme:'Finding calm in busy moments',intro:'Notice where you feel tension. Give yourself a moment to breathe and explore what helps you unwind.',affirmation:'I can take a quiet moment for myself, even on a busy day.',
     videos: ['', ''],tasks:[
     'What links a needle, a button and thread? Add a fourth related object.',
     'Continue each pattern by two steps. 3, 6, 9, 12 … and circle, square, square, circle, square, square …',
     'Write three clues that point to one everyday object. Put the answer on the back.']},
-  {title:'Words and pictures',theme:'Getting ready for treatment',intro:'Planning for treatment? Learn how rest, nourishment and gentle movement can fit into your prehabilitation plan.',photo:'prepare',
+  {title:'Words and pictures',theme:'Getting ready for treatment',intro:'Planning for treatment? Learn how rest, nourishment and gentle movement can fit into your prehabilitation plan.',affirmation:'I can prepare at my own pace and ask for the support I need.',
     videos: ['', ''],tasks:[
     'Unscramble these everyday words. PUC, KOOB, ELBAT.',
     'Draw the three objects in a row. Cover your drawing.',
     'Draw them again with the first and last objects swapped. Check against the first drawing.']},
-  {title:'Follow the clues',theme:'Your gynaecological health',intro:'Get to know what’s usual for your body and find the words to talk about changes with your gynaecologist.',photo:'care',
+  {title:'Follow the clues',theme:'Your gynaecological health',intro:'Get to know what’s usual for your body and find the words to talk about changes with your gynaecologist.',affirmation:'I know my body. My questions deserve to be heard.',
     videos: ['', ''],tasks:[
     'Put these numbers in ascending order. 18, 7, 12, 4, 21, 9.',
     'Find the three-digit code. The first digit is 2 + 3. The next is one less. The last is twice the second.',

@@ -401,7 +401,6 @@ header{background:#fffefd}
 #board-jump:not([hidden])+#help{margin-left:4px}
 .hero{background:#fff2e6;padding:38px 4%;min-height:220px;display:flex;flex-direction:column;justify-content:center}
 .hero::before{content:none}
-.week-photo{object-fit:cover;mask-image:linear-gradient(90deg,transparent,#000 43%);position:absolute;right:0;bottom:0;width:54%;height:100%;z-index:-1}
 .hero h1{font-size:clamp(32px,3.8vw,48px);max-width:56%;font-weight:500;letter-spacing:-.045em}
 .hero p{font-size:16px;line-height:1.6;color:#593943;max-width:50%}
 .eyebrow{letter-spacing:.15em;font-weight:700}
@@ -433,7 +432,6 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
  .hero{padding:24px 5% 142px}
  .hero h1,.hero p{max-width:100%}
  .hero p{font-size:15px}
- .week-photo{height:140px;width:100%;mask-image:linear-gradient(transparent,#000 38%)}
 }
 @media(max-width:650px){
  nav{gap:5px;width:94%}
@@ -451,7 +449,6 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
  @keyframes open-card{from{opacity:.4;transform:scale(.97)}}
  @keyframes fill-bar{from{transform:scaleX(0)}}
  @keyframes waiting{to{transform:rotate(1turn)}}
- .week-photo{animation:settle .45s ease-out}
  .programme .day,.admin .box,.panel.intro,.panel.lesson,.sheet,.board-body,.credentials form{animation:settle .28s ease-out backwards}
  .programme .day:nth-child(2){animation-delay:40ms}
  .programme .day:nth-child(3){animation-delay:80ms}
@@ -528,15 +525,41 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 
 .lesson-preview p{margin:0 0 18px;color:var(--muted);line-height:1.6}
 .lesson-preview video{aspect-ratio:16/9;object-fit:contain}
-.lesson .reflection{background:#fcf0e7;border-radius:20px;padding:clamp(20px,5vw,44px);text-align:center}
-.reflection blockquote{font:500 clamp(23px,4vw,34px)/1.35 var(--serif);color:var(--wine);margin:20px auto;max-width:30ch}
-.reflection p{max-width:46ch;margin:0 auto 24px;line-height:1.6}
 .lesson .replay{background:white;color:var(--wine);border:1px solid #c7778c;border-radius:12px}
 .lesson [role=status]:empty{display:none}
 .lesson .reflection .replay{margin-inline:auto}.lesson>button[data-action=exit]{margin-top:18px}
-.week-photo[src*="/care.webp"]{object-position:50% 28%}
-.week-photo[src*="/prepare.webp"]{object-position:50% 32%}
 @media(min-width:651px){.hero h1{max-width:50%;text-wrap:balance}}
 .programme .practice-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.week-photo[src*="/memory.webp"]{object-position:50% 36%}
-.hero:has(.week-photo){background:linear-gradient(110deg,#ffedf1,#fff4e9 55%)}
+
+/* Textured weekly and post-video affirmations */
+.aurora[data-tone]{--deep:#351946;--mid:#8c204f;--sky:#144474;--glow:#ff5591;--sun:#ff9a36}
+.aurora[data-tone="2"]{--deep:#241c58;--mid:#593886;--sky:#105179;--glow:#be70fa;--sun:#fba78b}
+.aurora[data-tone="3"]{--deep:#55203e;--mid:#963844;--sky:#672268;--glow:#ff716f;--sun:#ffbd5e}
+.aurora[data-tone="4"]{--deep:#14384b;--mid:#21596b;--sky:#353170;--glow:#54ccbd;--sun:#ffe28e}
+.aurora[data-tone="5"]{--deep:#421d59;--mid:#782c68;--sky:#32498b;--glow:#f989bb;--sun:#fca664}
+.aurora[data-tone="6"]{--deep:#531437;--mid:#962955;--sky:#562579;--glow:#ff629c;--sun:#ffab8a}
+.aurora[data-tone]{
+ position:relative;isolation:isolate;overflow:hidden;text-align:center;color:#fff8e8;
+ border-radius:24px;padding:42px 12%;text-wrap:balance;
+ background:radial-gradient(ellipse 33% 115% at -5% 90%,var(--sun) 15%,var(--glow) 46%,transparent 76%),
+ radial-gradient(ellipse 40% 100% at 110% 10%,var(--sun) 15%,var(--glow) 45%,transparent 80%),
+ radial-gradient(ellipse 52% 80% at 80% 130%,var(--glow) 18%,var(--sky) 56%,transparent 83%),
+ radial-gradient(ellipse 55% 100% at 25% -50%,var(--glow),var(--sky) 51%,transparent 80%),
+ linear-gradient(135deg,var(--deep),var(--mid),var(--deep))
+}
+.aurora[data-tone]::before{content:"";position:absolute;inset:0;background:url(photos/grain.webp);mix-blend-mode:soft-light;opacity:.53;z-index:-1}
+.aurora .stars{position:absolute;right:-1%;top:0;height:100%;width:16%;z-index:-1}
+.aurora::after{content:"✦";position:absolute;left:6%;top:15%;font-size:32px;color:inherit}
+.aurora .eyebrow{color:inherit;letter-spacing:.18em}
+.hero.aurora h1,.hero.aurora p{max-width:100%;color:inherit;margin:0 auto}
+.hero.aurora h1{font:650 clamp(31px,4.3vw,54px)/1.08 var(--serif);letter-spacing:-.04em;margin:12px auto}
+.hero.aurora p{font:450 clamp(17px,2vw,22px)/1.4 var(--serif)}
+.lesson .reflection{margin-top:18px;text-align:center}
+.reflection blockquote{font:600 clamp(22px,3vw,34px)/1.2 var(--serif);letter-spacing:-.025em;margin:14px auto 0;max-width:32ch}
+.lesson .reflection .replay{margin:16px auto 0}
+@media(max-width:650px){
+ .aurora[data-tone]{padding:34px 10%;border-radius:18px}
+ .aurora::after{font-size:20px;left:4%;top:6%}
+ .aurora .stars{width:12%;top:25%}
+ .aurora .eyebrow{font-size:11px}
+}

@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=practice-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=aurora-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -310,18 +310,19 @@ function videoCard(i){
     ${action}</article></div>`
 }
 const reflectionPositions=new Map()
-function nextReflection(key,messages){
-  const storageKey=key+':next'
-  let index=reflectionPositions.get(key)??0
+function reflectionIndex(key,messages){
+  let next=reflectionPositions.get(key)
   try{
-    const saved=localStorage.getItem(storageKey)
-    if(saved!==null&&messages[Number(saved)])index=Number(saved)
+    const saved=localStorage.getItem(key+':next')
+    if(saved!==null&&messages[Number(saved)])next=Number(saved)
   }catch{}
-  const next=(index+1)%messages.length
-  reflectionPositions.set(key,next)
-  try{localStorage.setItem(storageKey,String(next))}catch{}
-  return messages[index]
+  return next
 }
+const stars=`<svg class="stars" viewBox="0 0 100 160" aria-hidden="true" fill="none" stroke="currentColor">
+  <ellipse cx="83" cy="69" rx="56" ry="99" transform="rotate(19 83 69)" stroke-width=".65"/>
+  <path d="M53 3Q53 28 35 28Q53 28 53 53Q53 28 71 28Q53 28 53 3Z"/>
+  <path fill="currentColor" d="M27 88Q27 108 13 108Q27 108 27 128Q27 108 41 108Q27 108 27 88ZM54 124Q54 136 45 136Q54 136 54 148Q54 136 63 136Q54 136 54 124Z"/>
+</svg>`
 function watch(i){
   const src=lessonSource(i)
   if(!src)return
@@ -337,29 +338,36 @@ function watch(i){
       ${first?'<p>Ever walked into a room and forgotten why? Explore how a change of surroundings can interrupt a thought.</p>':''}
       <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     </div>
-    <div class="reflection" tabindex="-1" hidden>
-      <div class="eyebrow">A thought to take with you</div>
-      <blockquote></blockquote>
-      ${first?'<p>Next time you lose your train of thought, try asking yourself, “What was I doing just before this?”</p>':''}
+    <div class="reflection" hidden>
+      <div class="aurora">${stars}<div class="eyebrow">A thought to keep</div>
+      <blockquote aria-live="polite"></blockquote></div>
       <button type="button" class="replay">↻ Watch again</button>
     </div>
     <p role="status"></p>${button('Back to week','exit')}</section>`)
   const video=app.querySelector('video')
-  const preview=app.querySelector('.lesson-preview')
   const reflection=app.querySelector('.reflection')
   const status=app.querySelector('.lesson [role=status]')
   video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
-  video.onended=()=>{
-    reflection.querySelector('blockquote').textContent='“'+nextReflection(key,messages)+'”'
-    watchedVideos.add(key)
-    try{localStorage.setItem(key,'1')}catch{}
-    preview.hidden=true
+  function displayReflection(index){
     reflection.hidden=false
-    reflection.focus()
+    reflection.querySelector('.aurora').dataset.tone=1+(index+i+week-1)%6
+    reflection.querySelector('blockquote').textContent='“'+messages[index]+'”'
+  }
+  const next=reflectionIndex(key,messages)
+  if(next!==undefined)displayReflection((next+messages.length-1)%messages.length)
+  video.onended=()=>{
+    const index=reflectionIndex(key,messages)??0
+    const following=(index+1)%messages.length
+    reflectionPositions.set(key,following)
+    watchedVideos.add(key)
+    try{
+      localStorage.setItem(key,'1')
+      localStorage.setItem(key+':next',String(following))
+    }catch{}
+    displayReflection(index)
+    reflection.scrollIntoView({block:'nearest'})
   }
   reflection.querySelector('button').onclick=()=>{
-    reflection.hidden=true
-    preview.hidden=false
     video.currentTime=0
     video.focus()
     video.play().catch(()=>{status.textContent='Press play to watch again.'})
@@ -388,9 +396,9 @@ function home(){
   game=null
   const start=(week-1)*2
   const lesson=lessons[week-1]
-  show(`<section class="hero"><img class="week-photo" src="photos/${lessons[week-1].photo}.webp?v=women-1" alt=""><div class="eyebrow">Week ${week} of 6</div>
+  show(`<section class="hero aurora" data-tone="${week}">${stars}<div class="eyebrow">Week ${week} of 6</div>
   <h1>${lesson.theme}</h1>
-  <p>${lesson.intro}</p></section>
+  <p>“${lesson.affirmation}”</p></section>
   <div class="overview"><div class="activities">
   <div class="section row"><h2>Weekly activities</h2></div>
   <div class="weeks" role="group" aria-label="Choose a week">${[1,2,3,4,5,6].map(n=>button('Week '+n,'week:'+n,'','aria-pressed="'+(week===n)+'"')).join('')}</div>
