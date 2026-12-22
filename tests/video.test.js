@@ -29,3 +29,41 @@ test('private video requires a valid session even when seeking',async t=>{
   assert.equal((await get('remind=valid')).status,403)
   assert.match(r.headers.get('cache-control'),/no-store/)
 })
+
+import {driveLibrary} from '../server/drive.js'
+test('Drive serves only unique, downloadable, released lessons through the private player',async t=>{
+  let streams=0
+  const drive=driveLibrary({REMIND_DRIVE_FOLDER_ID:'root',REMIND_DRIVE_CREDENTIALS:'mock'},async(url,options)=>{
+    const params=new URL(url).searchParams
+    if(params.get('alt')==='media'){
+      streams++
+      assert.match(url,/\/lesson\?/)
+      assert.equal(options.headers.Range,'bytes=1-2')
+      return new Response('ok',{status:206})
+    }
+    const video={id:'lesson',name:'Video 2.mp4',mimeType:'video/mp4',capabilities:{canDownload:true}}
+    const duplicate={...video,name:'Video 1.mp4'}
+    return Response.json({files:params.get('q').startsWith("'root'")?
+      [{id:'folder',name:'Week 6',mimeType:'application/vnd.google-apps.folder'}]:
+      [video,duplicate,duplicate]})
+  },async()=>({}))
+  assert.deepEqual([...(await drive.index()).keys()],['resource-6-3'])
+  let enabled=false
+  const server=makeServer({
+    rpc:async op=>op==='report'?{members:[{active:true,name:'test',cohort:'one'}],attempts:[],assignments:[]}:{name:'test'},
+    resources:async()=>({'resource-6-3':{enabled}})
+  },'http://localhost',drive)
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const get=n=>fetch('http://127.0.0.1:'+server.address().port+'/remind/play/videos/week-6-'+n+'.mp4',
+    {headers:{cookie:'remind=valid',range:'bytes=1-2'}})
+  assert.equal((await get(2)).status,403)
+  enabled=true
+  t.mock.timers.enable({apis:['Date'],now:Date.now()})
+  t.mock.timers.tick(5100)
+  assert.equal((await get(1)).status,403)
+  const response=await get(2)
+  assert.equal(response.status,206)
+  assert.equal(await response.text(),'ok')
+  assert.equal(streams,1)
+})

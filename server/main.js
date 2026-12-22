@@ -1,3 +1,4 @@
+import {driveLibrary} from "./drive.js"
 import {dayIST,playDate,schedule,normaliseReport,standings} from './rules.js'
 import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
@@ -19,7 +20,18 @@ function clean(value,max){
   check(typeof value==='string'&&value.length<=max&&/^[\p{L}\p{M}\p{N} .'’_-]+$/u.test(value)&&/\p{L}/u.test(value))
   return value.normalize('NFC').trim().replace(/ +/g,' ')
 }
-export function makeServer(db,origin){
+export function makeServer(db,origin,drive=driveLibrary(process.env)){
+  const library=()=>shared('drive',async()=>{
+    try{
+      const timeout=AbortSignal.timeout(5500)
+      return await Promise.race([drive.index(),new Promise((_,reject)=>{
+        timeout.onabort=()=>reject(Error('Drive timeout'))
+      })])
+    }catch{
+      console.error('ReMind could not read the shared Drive folder')
+      return new Map()
+    }
+  },60000)
   // Only share programme reads. Session checks always go to the database.
   const reads=new Map()
   function shared(key,read,ttl=0){
@@ -38,13 +50,13 @@ export function makeServer(db,origin){
   }
   const report=()=>shared('report',async()=>normaliseReport(await db.rpc('report',{})))
   async function resources(cohort){
-    const dates=await shared(cohort,()=>db.resources(cohort),5000)
+    const [dates,videoIndex]=await Promise.all([shared(cohort,()=>db.resources(cohort),5000),drive?library():null])
     const today=dayIST(Date.now())
     return lessons.flatMap((lesson,index)=>[1,3,5].map(day=>{
       const week=index+1,game='resource-'+week+'-'+day
       const title=day===5?'Worksheet · '+lesson.title:(lesson.videoTitles?.[day===1?0:1]??'Video '+(day===1?1:2))
-      const ready=day===5||week===1&&day===1
-      const item=dates[game]??{enabled:ready,date:null}
+      const ready=day===5||(drive?videoIndex.has(game):week===1&&day===1)
+      const item=dates[game]??{enabled:ready&&(day===5||!drive),date:null}
       return {game,week,day,title,ready,resource:true,enabled:item.enabled,date:item.date,
         open:ready&&item.enabled&&(!item.date||item.date<=today)}
     }))
@@ -110,16 +122,19 @@ export function makeServer(db,origin){
           res.writeHead(302,{Location:root+'admin/login'})
           return res.end()
         }
-        if(file==='videos/week-1-1.mp4'){
+        const video=/^videos\/week-([1-6])-([12])\.mp4$/.exec(file)
+        if(video){
+          const slot='resource-'+video[1]+'-'+(2*video[2]-1)
           check(cookies.remind,401)
           const [member,data]=await Promise.all([db.rpc('me',{session}),report()])
           check(member,403)
           const slots=await participantResources(member,data)
-          check(slots.find(a=>a.game==='resource-1-1')?.open,403)
-          check(db.lesson,404)
+          check(slots.find(a=>a.game===slot)?.open,403)
+          const id=drive&&(await library()).get(slot)
+          check(drive?id:db.lesson,404)
           const range=req.headers.range
           check(!range||/^bytes=(?:\d+-\d*|-\d+)$/.test(range),416)
-          const media=await db.lesson(range)
+          const media=drive?await drive.stream(id,range):await db.lesson(range)
           if(!media.ok){
             await media.body?.cancel()
             res.writeHead(media.status===416?416:404)

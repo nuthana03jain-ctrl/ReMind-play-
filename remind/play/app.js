@@ -281,7 +281,7 @@ function card(g,i){
     <div class="meta">${g.minutes} min${released&&!done&&records[g.id]?' · In progress':''}</div></div>${action}</article>`
 }
 function lessonSource(i){
-  if(week===1&&i===0)return online?'videos/week-1-1.mp4':''
+  if(online)return 'videos/week-'+week+'-'+(i+1)+'.mp4'
   return lessons[week-1].videos[i]
 }
 function videoTitle(i){
@@ -314,7 +314,7 @@ function videoCard(i){
     :watched?button('<span aria-hidden="true">↻</span> Watch again','watch:'+i,'activity-action rewatch',`aria-label="Watch again — ${title}"`)
     :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
   return `<div class="day video-day"><article class="${featured?'featured-video':''}">
-    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p><div class="meta">30 sec preview</div>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
+    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
     ${action}</article></div>`
 }
 const reflectionPositions=new Map()
