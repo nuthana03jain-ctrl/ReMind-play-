@@ -29,13 +29,13 @@ function login(reset=false,name=''){
   view.innerHTML=access(true,`<form class="panel login" method="post">
     <h1>${reset?'Set a password':'Organiser sign in'}</h1>
     <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
-    ${reset?`<p>Ask the programme owner for your code. If you are the owner, enter your username and request a code below.</p>
+    ${reset?`<p>Organisers can ask the programme owner to change their password. Only the owner can use this recovery form.</p>
       <button type="button" id="request-code">Send owner code</button>
       <label>One-time code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
     <label>${reset?'New password (at least 12 characters)':'Password'}<input type="password" name="password" autocomplete="${reset?'new':'current'}-password" ${reset?'minlength="12"':''} required></label>
     ${reset?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required></label>':''}
     <button class="primary">${reset?'Reset password':'Sign in'}</button>
-    <button type="button" id="forgot">${reset?'Back to sign in':'Forgot password or have a setup code?'}</button></form>`)
+    <button type="button" id="forgot">${reset?'Back to sign in':'Forgot password?'}</button></form>`)
   passwordEyes(view)
   view.querySelector('.credentials').append(status)
   const form=view.querySelector('form')
@@ -44,7 +44,7 @@ function login(reset=false,name=''){
   el('forgot').onclick=()=>login(!reset,username.value)
   if(reset)el('request-code').onclick=run(async()=>{
     if(!username.reportValidity()){status.textContent='Enter your username.';return}
-    if(username.value.trim().toLowerCase()!=='nuthana')throw Error('Ask the programme owner for a code.')
+    if(username.value.trim().toLowerCase()!=='nuthana')throw Error('Ask the programme owner to change your password.')
     await send('ownerRecovery',{username:username.value})
     status.textContent='Check your registered inbox for a recovery code or password reset link.'
   })
@@ -68,26 +68,41 @@ function bindTeam(){
   const output=el('staff-result')
   async function refresh(){
     const team=await admin('team')
-    el('staff-list').innerHTML=team.filter(m=>m.active).map(m=>`<div class="row"><strong>${esc(m.name)}</strong><button data-code="${esc(m.name)}">Reset code</button><button data-disable="${esc(m.id)}">Remove access</button></div>`).join('')
+    el('staff-list').innerHTML=team.filter(m=>m.active).map(m=>`<div class="row"><strong>${esc(m.name)}</strong><button data-edit="${esc(m.id)}" data-name="${esc(m.name)}">Change password</button><button data-disable="${esc(m.id)}">Remove access</button></div>`).join('')
   }
   panel.ontoggle=run(async()=>{
     output.replaceChildren()
     if(panel.open)await refresh()
   })
-  async function issue(username){
-    if(!confirm('Give '+username+' access to participant records and activity controls? Share the code only with this person.'))return
-    const {code}=await admin('staffCode',{username})
-    output.textContent='Private setup code for '+username+' · '+code
-    setTimeout(()=>{if(output.textContent.endsWith(code))output.replaceChildren()},90000)
-    await refresh()
+  const form=el('staff-add'),name=el('staff-name'),cancel=el('staff-cancel')
+  passwordEyes(form)
+  function edit(id='',username=''){
+    form.reset()
+    form.dataset.id=id
+    name.value=username
+    name.readOnly=!!id
+    cancel.hidden=!id
+    form.querySelector('.primary').textContent=id?'Save password':'Give access'
+    output.textContent=''
   }
-  el('staff-add').onsubmit=run(async e=>{
-    await issue(el('staff-name').value.trim().toLowerCase())
-    e.target.reset()
+  cancel.onclick=()=>edit()
+  form.onsubmit=run(async()=>{
+    const username=name.value.trim().toLowerCase(),id=form.dataset.id
+    const password=el('staff-password').value
+    if(password!==el('staff-confirm').value){output.textContent='Passwords do not match.';return}
+    if(!confirm(id?'Change the password for '+username+' and sign them out?':'Give '+username+' access to participant records and activity controls?'))return
+    try{await admin('staffPassword',{username,password,id})}
+    catch(err){status.textContent='';output.textContent=err.message;return}
+    edit()
+    output.textContent=username+(id?' can now sign in with the new password.':' now has organiser access. Share the password privately.')
+    await refresh()
   })
   el('staff-list').onclick=run(async e=>{
-    const {code,disable}=e.target.dataset
-    if(code)await issue(code)
+    const {edit:id,name:username,disable}=e.target.dataset
+    if(id){
+      edit(id,username)
+      requestAnimationFrame(()=>el('staff-password').focus())
+    }
     if(disable&&confirm('Remove this organiser’s access? Their username will be retired.')){
       await admin('disableStaff',{id:disable})
       output.textContent='Access removed.'
@@ -129,7 +144,9 @@ function dashboard(){
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
     ${data.owner?`<details class="box" id="team"><summary>Organiser access</summary>
       <p>Organisers can manage activities and participants, view results and export records.</p>
-      <form id="staff-add"><label>New username<input id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_]{2,29}" title="3–30 letters, digits or underscores, starting with a letter"></label><button class="primary">Create setup code</button></form>
+      <form id="staff-add"><label>Username<input autocomplete="off" id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_]{2,29}" title="3–30 letters, digits or underscores, starting with a letter"></label><label>Password (at least 12 characters)<input id="staff-password" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Confirm password<input id="staff-confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+      <div class="row"><button type="submit" class="primary">Give access</button><button type="button" id="staff-cancel" hidden>Cancel</button></div></form>
       <p role="status" id="staff-result"></p><div id="staff-list"></div></details>`:''}
     ${cohort?`<section class="box"><div class="row"><h3>Leaderboard</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
     <details id="schedule-box" class="box"><summary>Manage activities · India time</summary>

@@ -194,7 +194,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
       }
       if(op==='resetOrganiser'&&db.resetOrganiser){
         limit('reset:'+req.socket.remoteAddress,6)
-        check(validName&&typeof body.code==='string'&&/^\d{6,10}$/.test(body.code))
+        check(username==='nuthana'&&typeof body.code==='string'&&/^\d{6,10}$/.test(body.code))
         check(typeof body.password==='string'&&body.password.length>=12&&Buffer.byteLength(body.password)<=72)
         const id=await db.resetOrganiser(username,body.code,body.password).catch(()=>false)
         if(!id)return json({error:'Check the username and code. If it expired, request a new code.'},400)
@@ -235,15 +235,25 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
           cookie('organiser','',0)
           return json({ok:true})
         }
-        if(action==='team'||action==='staffCode'||action==='disableStaff'){
+        if(action==='team'||action==='staffPassword'||action==='disableStaff'){
           check(owner,403)
           if(action==='team')return json(await db.team())
-          if(action==='staffCode'){
+          if(action==='staffPassword'){
             check(validName&&username!=='nuthana')
             limit('setup:'+username,4)
             const found=(await db.team()).find(u=>u.name===username)
             if(found&&!found.active)return json({error:'This username was revoked. Choose a new username.'},409)
-            return json({code:await db.staffCode(username)})
+            if(found&&!body.id)return json({error:'Username already exists. Select Change password below.'},409)
+            if(body.id)check(found&&found.id===body.id&&uuid(body.id),409)
+            const password=body.password
+            if(typeof password!=='string'||password.trim().length<12||Buffer.byteLength(password)>72)
+              return json({error:'Use at least 12 characters and at most 72 bytes.'},400)
+            await db.staffPassword(username,password,found?.id)
+            if(found){
+              if(db.organiserSession)await db.organiserSession({expires:0},found.id)
+              for(const [key,value] of admins)if(value.id===found.id)admins.delete(key)
+            }
+            return json({ok:true})
           }
           check(uuid(body.id)&&await db.disableStaff(body.id),403)
           return json({ok:true})

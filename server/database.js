@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises'
-import {randomInt,randomUUID,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
+import {randomUUID,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {PGlite} from '@electric-sql/pglite'
 
@@ -27,28 +27,18 @@ export async function localDatabase(path){
     async staffActive(id){
       return [...team.values()].some(m=>m.id===id&&m.active)
     },
-    async staffCode(name){
-      const row=team.get(name)||{name,id:randomUUID(),active:true}
-      if(!row.active)throw Error('Username retired')
-      row.code=String(randomInt(100000000)).padStart(8,'0')
-      row.until=Date.now()+900000
-      team.set(name,row)
-      return row.code
+    async staffPassword(name,password,id){
+      const salt=randomBytes(16)
+      const digest=await derive(password,salt,32)
+      const row=team.get(name)
+      if(id?(!row?.active||row.id!==id):row)throw Error('Account changed')
+      team.set(name,{name,id:id||randomUUID(),active:true,salt,digest})
     },
     async disableStaff(id){
       const m=[...team.values()].find(row=>row.id===id)
       if(!m)return false
       m.active=false
       return true
-    },
-    async resetOrganiser(name,code,password){
-      const m=team.get(name)
-      if(!m?.active||m.code!==code||m.until<=Date.now())return false
-      delete m.code
-      const salt=randomBytes(16)
-      const digest=await derive(password,salt,32)
-      Object.assign(m,{salt,digest})
-      return m.id
     },
     async authenticate(name,password){
       if(name==='nuthana')return await this.login(name,password)&&'owner'
@@ -165,17 +155,13 @@ export function supabase(env){
       const user=await send('/auth/v1/admin/users/'+id,undefined,'GET')
       return user.id===id&&!!user.app_metadata?.remind_organiser&&user.app_metadata.enabled===true
     },
-    async staffCode(name){
-      const email='staff-'+name+'@remind.invalid'
-      const found=(await this.team()).find(u=>u.name===name)
-      if(!found){
-        await send('/auth/v1/admin/users',{email,email_confirm:true,password:randomBytes(32).toString('hex'),
-          app_metadata:{remind_organiser:name,enabled:true}})
+    async staffPassword(name,password,id){
+      if(id){
+        await send('/auth/v1/admin/users/'+id,{password},'PUT')
+        return
       }
-      if(found&&!found.active)throw Error('Choose a new username')
-      const result=await send('/auth/v1/admin/generate_link',{type:'recovery',email})
-      if(!result.email_otp)throw Error('No code returned')
-      return result.email_otp
+      await send('/auth/v1/admin/users',{email:'staff-'+name+'@remind.invalid',email_confirm:true,password,
+        app_metadata:{remind_organiser:name,enabled:true}})
     },
     async disableStaff(id){
       if(!await this.staffActive(id))return false
@@ -187,13 +173,12 @@ export function supabase(env){
       await send('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{email:user.email})
     },
     async resetOrganiser(name,code,password){
-      const owner=name==='nuthana'
-      const email=owner?(await send('/auth/v1/admin/users/'+admin,undefined,'GET')).email:'staff-'+name+'@remind.invalid'
+      if(name!=='nuthana')return false
+      const {email}=await send('/auth/v1/admin/users/'+admin,undefined,'GET')
       const result=await send('/auth/v1/verify',{type:'recovery',email,token:code})
-      const user=result.user
-      if(owner?user?.id!==admin:(!user||user.id===admin||user.app_metadata?.remind_organiser!==name||user.app_metadata.enabled!==true))return false
-      const updated=await send('/auth/v1/admin/users/'+user.id,{password},'PUT')
-      return updated.id===user.id?(owner?'owner':user.id):false
+      if(result.user?.id!==admin)return false
+      const updated=await send('/auth/v1/admin/users/'+admin,{password},'PUT')
+      return updated.id===admin?'owner':false
     },
     async authenticate(name,password){
       const owner=name==='nuthana'
