@@ -32,6 +32,12 @@ export function driveLibrary(env,request=fetch,authorize){
         if(data.nextPageToken||data.incompleteSearch)throw Error('Incomplete Drive listing')
         return data.files
       }
+      // Listing children alone can return an empty list for an inaccessible folder.
+      const info=await request(files+'/'+root+'?supportsAllDrives=true&fields=mimeType,trashed,capabilities(canListChildren)',{headers:auth,signal})
+      if(!info.ok)throw Error('Drive folder unavailable')
+      const folder=await info.json()
+      if(folder.trashed||folder.mimeType!==folderType||!folder.capabilities?.canListChildren)
+        throw Error('Cannot read Drive folder')
       const folders=await children(root)
       const result=new Map()
       await Promise.all(Array.from({length:6},async(_,i)=>{

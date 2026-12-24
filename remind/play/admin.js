@@ -132,7 +132,9 @@ function dashboard(){
       <form id="staff-add"><label>New username<input id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_]{2,29}" title="3–30 letters, digits or underscores, starting with a letter"></label><button class="primary">Create setup code</button></form>
       <p role="status" id="staff-result"></p><div id="staff-list"></div></details>`:''}
     ${cohort?`<section class="box"><div class="row"><h3>Leaderboard</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
-    <details id="schedule-box" class="box"><summary>Manage activities · India time</summary><label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
+    <details id="schedule-box" class="box"><summary>Manage activities · India time</summary>
+      <p class="drive-state" data-connected="${data.driveStatus==='connected'}">Google Drive · ${data.driveStatus==='connected'?'Connected':data.driveStatus==='unavailable'?'Cannot read folder. Check access.':'Not connected'}</p>
+      <label for="activity-picker">Activity</label><select id="activity-picker"></select><div id="video-check"></div><div id="schedule"></div><p id="schedule-result" role="status" aria-live="polite"></p></details>
     <details class="box reminders"><summary>WhatsApp reminders</summary>
       <label>Activity<select id="reminder-activity"></select></label>
       <label>Message<textarea rows="5" id="reminder-text" maxlength="1500"></textarea></label>
@@ -195,6 +197,34 @@ ${a.title} ${when}.
     feedback('','')
     const i=activities.findIndex(item=>item.game===picker.value)
     const a=activities[i]
+    const panel=el('video-check')
+    panel.replaceChildren()
+    if(a.resource&&a.day!==5){
+      const n=a.day===1?1:2
+      const connected=data.driveStatus==='connected'
+      const message=data.driveStatus==='unavailable'?'Unable to check video':a.ready?
+        (connected?'Video detected':'Existing video'):connected?'Waiting for video':'No video available'
+      panel.innerHTML=`<div class="row"><strong>Video ${n} · ${message}</strong>
+        ${a.ready?'<button type="button" aria-expanded="false">Preview video</button>':''}</div>
+        ${connected&&!a.ready?`<small>Check Week ${a.week} / Video ${n}.mp4 and download permissions.</small>`:''}
+        <div class="preview-player"></div>`
+      const toggle=panel.querySelector('button')
+      if(toggle)toggle.onclick=()=>{
+        const player=panel.querySelector('.preview-player')
+        const show=!player.childElementCount
+        toggle.textContent=show?'Close preview':'Preview video'
+        toggle.setAttribute('aria-expanded',String(show))
+        player.replaceChildren()
+        if(!show)return
+        player.innerHTML='<video controls playsinline preload="metadata"></video><small role="status">Loading preview…</small>'
+        const video=player.querySelector('video')
+        const note=player.querySelector('small')
+        video.setAttribute('aria-label','Preview of '+a.title)
+        video.onloadedmetadata=()=>{note.textContent='Only you can see this preview. The release date stays the same.'}
+        video.onerror=()=>{note.textContent='Preview unavailable. Check video access or sign in again.'}
+        video.src='preview-'+a.week+'-'+n+'.mp4'
+      }
+    }
     const open=a.resource?a.open:a.enabled&&a.date&&a.date<=date()
     const upcoming=a.enabled&&a.date>date()
     const label=a.enabled&&a.ready===false?(upcoming?'Scheduled · awaiting video':'Awaiting video'):open?'Open':upcoming?'Scheduled':a.enabled?'Closed':'Locked'

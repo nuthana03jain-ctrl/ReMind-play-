@@ -16,7 +16,7 @@ export default function handler(req,res){
   const url=new URL(req.url,'https://localhost')
   if(url.pathname==='/api/remind'){
     const route=url.searchParams.get('route')
-    if(!/^(admin(\/(login|dashboard)?)?|api\/(admin\/)?[a-zA-Z]+|videos\/week-[1-6]-[12]\.mp4)$/.test(route)){
+    if(!/^(admin(\/(login|dashboard|preview-[1-6]-[12]\.mp4)?)?|api\/(admin\/)?[a-zA-Z]+|videos\/week-[1-6]-[12]\.mp4)$/.test(route)){
       res.writeHead(404)
       return res.end()
     }

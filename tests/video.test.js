@@ -35,6 +35,7 @@ test('Drive serves only unique, downloadable, released lessons through the priva
   let streams=0
   const drive=driveLibrary({REMIND_DRIVE_FOLDER_ID:'root',REMIND_DRIVE_CREDENTIALS:'mock'},async(url,options)=>{
     const params=new URL(url).searchParams
+    if(!params.has('q')&&!params.has('alt'))return Response.json({mimeType:'application/vnd.google-apps.folder',capabilities:{canListChildren:true}})
     if(params.get('alt')==='media'){
       streams++
       assert.match(url,/\/lesson\?/)
@@ -49,14 +50,21 @@ test('Drive serves only unique, downloadable, released lessons through the priva
   },async()=>({}))
   assert.deepEqual([...(await drive.index()).keys()],['resource-6-3'])
   let enabled=false
+  const organiser="owner.test"
   const server=makeServer({
     rpc:async op=>op==='report'?{members:[{active:true,name:'test',cohort:'one'}],attempts:[],assignments:[]}:{name:'test'},
+    organiserSession:async()=>({id:'owner',digest:createHash('sha256').update(organiser).digest('hex'),expires:Date.now()+60000}),
     resources:async()=>({'resource-6-3':{enabled}})
   },'http://localhost',drive)
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
   const get=n=>fetch('http://127.0.0.1:'+server.address().port+'/remind/play/videos/week-6-'+n+'.mp4',
     {headers:{cookie:'remind=valid',range:'bytes=1-2'}})
+  assert.equal((await get(2)).status,403)
+  const preview=cookie=>fetch('http://127.0.0.1:'+server.address().port+'/remind/play/admin/preview-6-2.mp4',{headers:{cookie,range:'bytes=1-2'}})
+  assert.equal((await preview('remind=valid')).status,403)
+  assert.equal((await preview('organiser=owner.invalid')).status,403)
+  assert.equal(await (await preview('organiser='+organiser)).text(),'ok')
   assert.equal((await get(2)).status,403)
   enabled=true
   t.mock.timers.enable({apis:['Date'],now:Date.now()})
@@ -65,5 +73,5 @@ test('Drive serves only unique, downloadable, released lessons through the priva
   const response=await get(2)
   assert.equal(response.status,206)
   assert.equal(await response.text(),'ok')
-  assert.equal(streams,1)
+  assert.equal(streams,2)
 })
