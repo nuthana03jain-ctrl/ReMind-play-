@@ -1,4 +1,4 @@
-import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=mobile-1'
+import {score100,games,levels,objects,inks,groceries,sceneDetails,connections,sequences,wordBank,rooms,lessons} from './catalogue.js?v=benefits-1'
 
 export function mount(document,options={}){
 const {attempt,api,profile}=options
@@ -229,13 +229,16 @@ function show(html,keepPosition=false){
   app.focus({preventScroll:true})
   if(!attempt&&!keepPosition)window.scrollTo(0,0)
 }
+const benefitNote=()=>`<div class="benefit-note"><strong>How this helps</strong><p>${game.benefit}</p></div>`
 function popup(title,body,confirm){
+  dialog.querySelector('.benefit-note')?.remove()
   dialog.querySelector('h2').textContent=title
   dialog.querySelector('p').textContent=body
   dialog.querySelector('.primary').hidden=!confirm
   dialog.querySelector('button').textContent=confirm?'Keep playing':'Got it'
   dialog.returnValue=''
   dialog.onclose=()=>{if(dialog.returnValue==='yes')confirm?.()}
+  if(game&&!confirm)dialog.querySelector('p').insertAdjacentHTML('afterend',benefitNote())
   dialog.showModal()
 }
 document.querySelector('#help').onclick=()=>popup(game?'How to play':'About ReMind',game?.instructions||'Choose a week to watch a lesson, try a game or open a worksheet. You can explore the activities at your own pace.')
@@ -496,7 +499,7 @@ function intro(i){
   show(`<section class="panel intro">
     ${button('← Activities','exit','back-link')}
     <h1>${game.title}</h1>
-    <div class="directions"><strong>How to play</strong><p>${game.instructions}</p></div>
+    <div class="directions"><strong>How to play</strong><p>${game.instructions}</p>${benefitNote()}</div>
     <label for="player-name">Name (required)</label>
     <input id="player-name" required maxlength="30" autocomplete="off" aria-describedby="name-error" placeholder="Your name" value="${player}">
     <div id="name-error" role="alert"></div>

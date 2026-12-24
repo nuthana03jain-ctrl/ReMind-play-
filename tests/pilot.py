@@ -137,6 +137,7 @@ try:
         click('week:4')
         assert not p.locator('[data-action="open:7"]').count()
         click('open:6')
+        assert "linking ideas" in p.inner_text(".intro .benefit-note")
         assert p.input_value('#player-name')=='Mira'
         click('start')
         p.wait_for_selector('.clues')

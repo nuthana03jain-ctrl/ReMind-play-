@@ -1,17 +1,17 @@
 export const games = [
- ['memory-flip','Memory Flip','Turn over cards and find the matching pairs.','Turn over two cards at a time. Find all the matching pairs.',4],
- ['whats-missing','What’s Missing?','Take a look at a few objects, then spot what’s missing.','Study the objects, then choose the one that disappears.',3],
- ['shopping-basket','Shopping Basket','Remember the items on a shopping list.','Remember the list, then pick the same groceries. Tap again to remove an item.',3],
- ['memory-grid','Memory Grid','Remember a pattern and recreate it on the grid.','Remember the marked squares, then tap them to recreate the pattern.',3],
- ['colour-confusion','Colour Confusion','Choose the ink colour while ignoring the word.','Choose the ink colour, or count the words in colour-free mode.',2],
- ['spot-the-difference','Spot the Difference','Discover small changes between two scenes.','Tap each difference in either picture or choose its name below.',3],
- ['find-the-connection','Find the Connection','Look for a theme linking the clues.','Read the three clues and choose what links them.',3],
- ['pattern-detective','Pattern Detective','Discover what comes next in a sequence.','Look at the pattern and choose what comes next.',4],
- ['word-shuffle','Word Shuffle','Unscramble the letters to solve each clue.','Tap the letters in order to spell the word that fits the clue.',3],
- ['picture-swap','Picture Swap','Swap illustrated tiles to piece the picture together.','Tap two tiles to swap them until the picture matches the original.',4],
- ['number-rush','Number Rush','Chase the next number across a shuffled board.','Tap the numbers shown. Count up, count down, then find the even numbers.',3],
- ['mystery-room','The Mystery Room','Follow the clues to unlock a room.','Solve four clues, then enter the digits in order to unlock the door.',4]
-].map(([id,title,description,instructions,minutes=4])=>({id,title,description,instructions,minutes}))
+ ['memory-flip','Memory Flip','Turn over cards and find the matching pairs.','Turn over two cards at a time. Find all the matching pairs.',4,'You practise remembering what you saw and where you saw it, like recalling where you left your keys.'],
+ ['whats-missing','What’s Missing?','Take a look at a few objects, then spot what’s missing.','Study the objects, then choose the one that disappears.',3,'You practise noticing what’s missing, like checking that you’ve packed everything before leaving home.'],
+ ['shopping-basket','Shopping Basket','Remember the items on a shopping list.','Remember the list, then pick the same groceries. Tap again to remove an item.',3,'You practise keeping a short list in mind while you look for each item on a busy shelf.'],
+ ['memory-grid','Memory Grid','Remember a pattern and recreate it on the grid.','Remember the marked squares, then tap them to recreate the pattern.',3,'You practise remembering positions, like picturing where you parked in a row of cars.'],
+ ['colour-confusion','Colour Confusion','Choose the ink colour while ignoring the word.','Choose the ink colour, or count the words in colour-free mode.',2,'You practise focusing on one detail while ignoring distractions, like finding your train number on a busy display.'],
+ ['spot-the-difference','Spot the Difference','Discover small changes between two scenes.','Tap each difference in either picture or choose its name below.',3,'You practise comparing details side by side, like spotting a changed time on an appointment card.'],
+ ['find-the-connection','Find the Connection','Look for a theme linking the clues.','Read the three clues and choose what links them.',3,'You practise linking ideas. Grouping items by what they have in common can give you clues to remember them later.'],
+ ['pattern-detective','Pattern Detective','Discover what comes next in a sequence.','Look at the pattern and choose what comes next.',4,'You practise spotting a rule and using it to work out what comes next, like planning around a repeating shift schedule.'],
+ ['word-shuffle','Word Shuffle','Unscramble the letters to solve each clue.','Tap the letters in order to spell the word that fits the clue.',3,'You practise using clues to find a word, much like describing an object when its name slips your mind.'],
+ ['picture-swap','Picture Swap','Swap illustrated tiles to piece the picture together.','Tap two tiles to swap them until the picture matches the original.',4,'You practise picturing how pieces fit together, like planning how to pack a suitcase before moving things around.'],
+ ['number-rush','Number Rush','Chase the next number across a shuffled board.','Tap the numbers shown. Count up, count down, then find the even numbers.',3,'You practise switching between rules, like sorting bills by date and then by amount.'],
+ ['mystery-room','The Mystery Room','Follow the clues to unlock a room.','Solve four clues, then enter the digits in order to unlock the door.',4,'You practise breaking a problem into steps and keeping them in order, like following a new recipe.']
+].map(([id,title,description,instructions,minutes,benefit])=>({id,title,description,instructions,minutes,benefit}))
 export const levels=['Easy','Medium','Advanced']
 export const inks={Red:'#b52929',Blue:'#194cba',Green:'#137044',Purple:'#7c299f'}
 export const groceries=['Rice','Milk','Bread','Eggs','Apples','Tea','Carrots','Lemons','Yogurt','Beans','Tomatoes','Onions','Bananas','Oats','Spinach','Coffee','Almonds','Peas']

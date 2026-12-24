@@ -623,3 +623,6 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
  .track-bar b{grid-area:1/4}
  .initials{width:28px;height:28px}
 }
+.benefit-note{margin-top:12px;padding-top:12px;border-top:1px solid #e6cec6}
+.benefit-note strong{color:#68213e}
+.benefit-note p{margin:4px 0 0}
