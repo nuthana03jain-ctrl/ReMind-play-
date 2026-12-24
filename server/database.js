@@ -21,6 +21,7 @@ export async function localDatabase(path){
   await db.exec('create table if not exists remind_private.resources(cohort uuid primary key, dates jsonb)')
   const derive=promisify(scrypt)
   // The local pilot uses ephemeral organiser identities and never contacts Auth.
+  await db.exec('create table if not exists remind_private.activity_done(cohort uuid, slot text, primary key(cohort,slot))')
   const team=new Map()
   const organisers={
     async team(){
@@ -51,6 +52,12 @@ export async function localDatabase(path){
   }
   return {
     ...organisers,
+    async markDone(cohort,slot){
+      await db.query('insert into remind_private.activity_done values ($1,$2) on conflict do nothing',[cohort,slot])
+    },
+    async progress(cohort){
+      return (await db.query('select slot from remind_private.activity_done where cohort=$1',[cohort])).rows.map(r=>r.slot)
+    },
     async resources(id,dates){
       if(dates)await db.query('insert into remind_private.resources values ($1,$2) on conflict(cohort) do update set dates=excluded.dates',[id,JSON.stringify(dates)])
       return (await db.query('select dates from remind_private.resources where cohort=$1',[id])).rows[0]?.dates||{}
@@ -92,6 +99,20 @@ export function supabase(env){
     return res.json()
   }
   return {
+    // One private marker per activity avoids lost updates from simultaneous completions.
+    async markDone(cohort,slot){
+      await this.resources('progress/'+cohort+'/'+slot,{done:true})
+    },
+    async progress(cohort){
+      const slots=[]
+      for(let offset=0;;offset+=100){
+        const rows=await send('/storage/v1/object/list/remind-schedules',{
+          prefix:'progress/'+cohort+'/',limit:100,offset,sortBy:{column:'name',order:'asc'}
+        })
+        for(const row of rows)if(row.name.endsWith('.json'))slots.push(row.name.slice(0,-5))
+        if(rows.length<100)return slots
+      }
+    },
     async resources(id,dates){
       const file='remind-schedules/'+id+'.json'
       const path=dates?file:'authenticated/'+file+'?v='+Date.now()

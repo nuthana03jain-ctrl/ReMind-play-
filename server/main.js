@@ -260,6 +260,10 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
         }
         if(action==='report'){
           const data={...await report(),owner}
+          if(data.cohorts.length&&db.progress){
+            try{data.done=await db.progress(data.cohorts[0].id)}
+            catch{data.done=null}
+          }
           data.driveStatus=!drive?'unconfigured':await library()?'connected':'unavailable'
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
           return json(data)
@@ -403,6 +407,16 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
         }
         const resources=await participantResources(profile,data)
         return json({...profile,resources,needsPassword:!cookies.playerLogin})
+      }
+      if(op==='completeResource'){
+        const {week,day}=body
+        check(Number.isInteger(week)&&week>=1&&week<=6&&[1,3,5].includes(day))
+        const [profile,data]=await Promise.all([rpc('me',{session}),report()])
+        const slots=await participantResources(profile,data)
+        check(slots.some(a=>a.week===week&&a.day===day&&a.open),403)
+        const member=data.members.find(m=>m.active&&m.name===profile.name)
+        await db.markDone(member.cohort,member.id+'-'+week+'-'+day)
+        return json({ok:true})
       }
       if(op==='worksheet'){
         const slots=await participantResources(await rpc('me',{session}),await report())

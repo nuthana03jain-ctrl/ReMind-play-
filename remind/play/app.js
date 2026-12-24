@@ -370,7 +370,7 @@ function watch(i){
       ${first?'<p>Ever walked into a room and forgotten why? Explore how a change of surroundings can interrupt a thought.</p>':''}
       <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     </div>
-    <div class="reflection" hidden>
+    <div class="reflection" hidden><div class="save-result" role="status"></div>
       <div class="aurora">${stars}<div class="eyebrow">A thought to keep</div>
       <blockquote aria-live="polite"></blockquote></div>
       <button type="button" class="replay">↻ Watch again</button>
@@ -385,7 +385,7 @@ function watch(i){
     video.setAttribute('aria-label',videoTitle(i))
   }
   const reflection=app.querySelector('.reflection')
-  const status=app.querySelector('.lesson [role=status]')
+  const status=app.querySelector('.lesson > p[role=status]')
   video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
   function displayReflection(index){
     reflection.hidden=false
@@ -394,7 +394,9 @@ function watch(i){
   }
   const next=reflectionIndex(key,messages)
   if(next!==undefined)displayReflection((next+messages.length-1)%messages.length)
+  const lessonWeek=week
   video.onended=()=>{
+    if(online)saveCompletion(lessonWeek,1+i*2,reflection.querySelector('.save-result'))
     const index=reflectionIndex(key,messages)??0
     const following=(index+1)%messages.length
     reflectionPositions.set(key,following)
@@ -406,7 +408,7 @@ function watch(i){
     displayReflection(index)
     reflection.scrollIntoView({block:'nearest'})
   }
-  reflection.querySelector('button').onclick=()=>{
+  reflection.querySelector('.replay').onclick=()=>{
     video.currentTime=0
     video.focus()
     video.play().catch(()=>{status.textContent='Press play to watch again.'})
@@ -421,6 +423,19 @@ function watch(i){
   }
 
 }
+async function saveCompletion(week,day,box){
+  box.textContent=day===5?'Saving…':''
+  try{
+    await api('completeResource',{week,day})
+    if(day===5)box.textContent='✓ Worksheet completed'
+  }catch{
+    box.textContent='Progress could not be saved. '
+    const retry=document.createElement('button')
+    retry.textContent='Retry'
+    retry.onclick=()=>saveCompletion(week,day,box)
+    box.append(retry)
+  }
+}
 function worksheet(){
   if(online)return request('Opening worksheet…',()=>api('worksheet',{week}),data=>showWorksheet(data.tasks))
   showWorksheet(lessons[week-1].tasks)
@@ -430,6 +445,7 @@ function showWorksheet(tasks){
   show(`<section class="panel sheet"><div class="eyebrow">Week ${week} · Worksheet</div>
     <h1>${lesson.title}</h1><p>Use paper and a pencil. Take your time.</p>
     ${tasks.map((task,i)=>`<div class="exercise"><strong>${i+1}. ${task}</strong></div>`).join('')}
+    ${online?'<div class="save-result" role="status">'+primary('Mark complete','finishSheet')+'</div>':''}
     <div class="actions">${button('Back to week','exit')}${primary('Print or save PDF','printSheet')}</div></section>`)
 }
 function home(){
@@ -1165,7 +1181,7 @@ function answer(i){
 }
 const actions={
   watch,
-  worksheet,printSheet:()=>window.print(),
+  worksheet,finishSheet:()=>saveCompletion(week,5,app.querySelector('.sheet .save-result')),printSheet:()=>window.print(),
   retry:()=>retryAction?.(),
   setup:()=>options.setup(),
   signout:()=>request('Signing out…',()=>api('logout'),()=>{sessionStorage.removeItem('remind-pending');location.reload()}),

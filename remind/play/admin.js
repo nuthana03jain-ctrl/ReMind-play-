@@ -110,7 +110,7 @@ function bindTeam(){
     }
   })
 }
-let data,cohort,assignments,members,attempts,filtered
+let data,cohort,assignments,members,attempts,filtered,gamesDone
 const admin=(op,payload)=>send('admin/'+op,payload)
 const select=(name,options)=>`<select id="${name}" aria-label="${name}">${options.map(([id,text])=>`<option value="${esc(id)}">${esc(text)}</option>`).join('')}</select>`
 const weeks=[1,2,3,4,5,6]
@@ -158,14 +158,19 @@ function dashboard(){
       <button type="button" class="primary" id="share-reminder">Share on WhatsApp ↗</button>
       <small>Choose a group and send in WhatsApp. No messages are sent automatically.</small>
     </details>
-    <h3>Participants</h3>
-    <p class="small">Players sign in on the <a href="../?access=participant" target="_blank" rel="noopener">participant page</a>.</p>
-    <div id="metrics"></div><div class="filters"><input type="search" id="search" placeholder="Search names" aria-label="Search names">
-    ${select('week',[['','All weeks'],...weeks.map(w=>[w,'Week '+w])])}
-    ${select('game',[['','All games'],...assignmentsForGroup().map(a=>[a.game,a.title])])}
-    ${select('completion',[['','All statuses'],['complete','Completed'],['pending','Pending'],['revoked','Revoked']])}
-    <button id="csv">Export CSV</button></div>
-    <div class="scroll" id="table"></div><div class="scroll" id="history"></div>`:`
+    <section class="box tracker">
+      <div class="row"><h3>Participant progress</h3><small>5 activities per week</small></div>
+      <div class="tracking-controls">
+        ${select('week',weeks.map(w=>[w,'Week '+w]))}
+        ${select('completion',[['','All participants'],['idle','Not started'],['partial','In progress'],['complete','Completed'],['revoked','Revoked']])}
+        <input type="search" id="search" placeholder="Search by name" aria-label="Search by name">
+      </div>
+      <div id="table"></div><small id="tracking-count"></small>
+      <p class="small">Earlier videos and paper worksheets may be missing. Tracking starts with this update.</p>
+      <details><summary>Game statistics and export</summary><div id="metrics"></div>
+        <div class="filters">${select('game',[['','All games'],...assignmentsForGroup().map(a=>[a.game,a.title])])}
+        <button id="csv">Export CSV</button><a href="../?access=participant" target="_blank" rel="noopener">Participant page</a></div></details>
+    </section>`:`
     <section class="box"><form id="new">
     <label>Start date (India time)<input type="date" name="starts" required value="${date()}"></label>
     <button class="primary">Set start date</button></form></section>`}`
@@ -181,7 +186,9 @@ function dashboard(){
   el('refresh').onclick=run(load)
   members=data.members.filter(m=>m.cohort===cohort)
   assignments=assignmentsForGroup()
-  attempts=data.attempts.filter(t=>members.some(m=>m.id===t.member))
+  const memberIds=new Set(members.map(m=>m.id))
+  attempts=data.attempts.filter(t=>memberIds.has(t.member))
+  gamesDone=new Set(attempts.filter(t=>t.status==='completed').map(t=>t.member+':'+t.game))
   el("progress-week").onchange=showStandings
   showStandings()
   const activities=[...assignments,...data.resources].sort((a,b)=>a.week-b.week||a.day-b.day)
@@ -282,12 +289,12 @@ ${a.title} ${when}.
       feedback('Couldn’t confirm the change. Refresh to check the saved schedule.','error')
     }
   })
-  for(const id of ['search','week','game','completion'])el(id).oninput=render
+  for(const id of ['search','week','completion'])el(id).oninput=render
   el('csv').onclick=download
   render()
 }
 const assignmentsForGroup=()=>data.assignments.filter(a=>a.cohort===cohort)
-const completed=(m,a)=>attempts.some(t=>t.member===m.id&&t.game===a.game&&t.status==='completed')
+const completed=(m,a)=>gamesDone.has(m.id+':'+a.game)
 const eligible=()=>assignments.filter(a=>a.eligible||members.some(m=>completed(m,a)))
 const percent=(n,d)=>d?Math.round(100*n/d)+'%':'—'
 function render(){
@@ -296,29 +303,58 @@ function render(){
   const due=eligible()
   const total=active.length*due.length
   const done=count(due)
-  const stats=[['Registered',members.length],['Access enabled',active.length],['Played',active.filter(m=>attempts.some(t=>t.member===m.id)).length],
+  const played=new Set(attempts.map(t=>t.member))
+  const stats=[['Registered',members.length],['Access enabled',active.length],['Played',active.filter(m=>played.has(m.id)).length],
     ['Assigned',active.length*assignments.filter(a=>a.enabled).length],['Released',total],['Completed',done],['Pending',total-done],['Participation',percent(done,total)]]
   el('metrics').innerHTML=stats.map(([label,value])=>`<div>${label}<strong>${value}</strong></div>`).join('')
-  const scope=due.filter(a=>(!el('week').value||a.week===+el('week').value)&&(!el('game').value||el('game').value===a.game))
-  const filter=el('completion').value
-  filtered=members.filter(m=>m.name.toLowerCase().includes(el('search').value.toLowerCase())&&(!filter||
-    (filter==='revoked'?!m.active:m.active&&scope.some(a=>completed(m,a)===(filter==='complete')))))
-  const cell=(m,w)=>{
-    const list=scope.filter(a=>a.week===w)
-    return list.length?list.filter(a=>completed(m,a)).length+'/'+list.length:'—'
+  const w=Number(el('week').value),filter=el('completion').value
+  const markers=new Set(data.done||[])
+  const weekGames=assignments.filter(a=>a.week===w)
+  const progress=m=>{
+    const has=day=>Number(markers.has(m.id+'-'+w+'-'+day))
+    const v=has(1)+has(3),g=weekGames.filter(a=>gamesDone.has(m.id+':'+a.game)).length,s=has(5)
+    return {v,g,s,n:v+g+s}
   }
-  el('table').innerHTML=`<table><thead><tr><th>Participant</th>${weeks.map(w=>`<th>Week ${w}</th>`).join('')}<th>Overall</th><th>Access</th></tr></thead>
-  <tbody>${filtered.map((m,i)=>`<tr><td><button data-history="${i}">${esc(m.name)}</button></td>${weeks.map(w=>`<td>${cell(m,w)}</td>`).join('')}
-  <td>${percent(due.filter(a=>completed(m,a)).length,due.length)}</td>
-  <td>${!m.active?'Revoked':m.joined?'Joined':'Pending'} ${m.active?`<button data-reset="${i}">Reset password</button> <button data-revoke="${i}">Revoke</button>`:''}</td></tr>`).join('')}</tbody>
-  <tfoot><tr><th>Overall</th>${weeks.map(w=>{const list=scope.filter(a=>a.week===w);return '<td>'+percent(count(list),active.length*list.length)+'</td>'}).join('')}<td>${percent(done,total)}</td><td></td></tr></tfoot></table>`
-  el('history').replaceChildren()
+  const query=el('search').value.trim().toLowerCase()
+  filtered=members.filter(m=>{
+    const {n}=progress(m)
+    return m.name.toLowerCase().includes(query)&&(!filter||(filter==='revoked'?!m.active:
+      m.active&&data.done!=null&&filter===(n===0?'idle':n===5?'complete':'partial')))
+  })
+  const missing=data.done==null
+  el('table').innerHTML=(missing?'<p role="alert">Video and worksheet progress unavailable. Refresh to retry.</p>':'')+
+    '<div class="track-grid track-head"><span>Participant</span><span>Videos</span><span>Games</span><span>Worksheet</span><span>Weekly progress</span></div>'+
+    (filtered.map((m,i)=>{
+      const {v,g,s,n}=progress(m)
+      const initials=m.name.split(' ').slice(0,2).map(part=>part[0]).join('').toUpperCase()
+      return `<button type="button" class="track-grid" data-history="${i}" aria-expanded="false">
+        <span class="track-name"><span class="initials" aria-hidden="true">${esc(initials)}</span><span>${esc(m.name)}${m.active?'':' · Revoked'}</span></span>
+        <span class="metric">Videos <b>${missing?'—':v+'/2'}</b></span>
+        <span class="metric">Games <b>${g}/2</b></span>
+        <span class="metric">Worksheet <b>${missing?'—':s+'/1'}</b></span>
+        <span class="track-bar"><progress max="5" value="${missing?0:n}" aria-label="Weekly progress"></progress><b>${missing?'—':n*20+'%'}</b></span>
+        <span class="arrow" aria-hidden="true">›</span></button>`
+    }).join('')||'<p>No matching participants</p>')+'<div id="history" hidden></div>'
+  el('tracking-count').textContent=filtered.length+' of '+members.length+' participants'
   el('table').onclick=run(async e=>{
-    const d=e.target.dataset
+    const target=e.target.closest('button')
+    if(!target)return
+    const d=target.dataset
     if(d.history!==undefined){
-      const m=filtered[d.history]
-      el('history').innerHTML=`<h3>${esc(m.name)} · Attempts</h3><table><thead><tr><th>Game</th><th>Started</th><th>Status</th><th>Finished</th><th>Points</th></tr></thead><tbody>${attempts.filter(t=>t.member===m.id).map(t=>`<tr><td>${esc(t.game)}</td><td>${fmt(t.started)}</td><td>${t.status}</td><td>${t.finished?fmt(t.finished):'—'}</td><td>${t.points??'—'}</td></tr>`).join('')}</tbody></table>`
-      el('history').scrollIntoView()
+      const m=filtered[d.history],box=el('history')
+      const close=target.getAttribute('aria-expanded')==='true'
+      el('table').querySelectorAll('[data-history]').forEach(btn=>btn.setAttribute('aria-expanded','false'))
+      box.replaceChildren()
+      box.hidden=close
+      if(close)return
+      target.setAttribute('aria-expanded','true')
+      target.after(box)
+      const runs=attempts.filter(t=>t.member===m.id)
+      box.innerHTML=`<strong>${esc(m.name)} · ${!m.active?'Revoked':m.joined?'Joined':'Pending'}</strong>
+        <p>Week ${w} · ${data.resources.filter(a=>a.week===w&&markers.has(m.id+'-'+w+'-'+a.day)).map(a=>esc(a.title)+' completed').join(' · ')||'No video or worksheet completions recorded'}</p>
+        <strong>Game history · All weeks</strong>
+        ${runs.map(t=>`<p>${esc(assignments.find(a=>a.game===t.game)?.title||t.game)} · ${esc(t.status)} · ${t.points??'—'} points<br>Started ${fmt(t.started)}${t.finished?' · Finished '+fmt(t.finished):''}</p>`).join('')||'<p>No games played</p>'}
+        ${m.active?`<div class="row"><button data-reset="${d.history}">Reset password</button><button data-revoke="${d.history}">Revoke</button></div>`:''}`
     }else if(d.reset!==undefined){
       const m=filtered[d.reset]
       if(!confirm('Have you verified '+m.name+'’s identity? Creating a code will sign them out and replace any previous code.'))return
@@ -344,10 +380,9 @@ function render(){
 function download(){
   const rows=[['Name','Week','Game','Attempts','Completion','Last completion UTC','Points out of 100']]
   for(const m of filtered)for(const a of eligible()){
-    if(el('week').value&&+el('week').value!==a.week||el('game').value&&el('game').value!==a.game)continue
+    if(el('game').value&&el('game').value!==a.game)continue
     const runs=attempts.filter(t=>t.member===m.id&&t.game===a.game)
     const saved=runs.filter(t=>t.finished)
-    if(el('completion').value==='complete'&&!saved.length||el('completion').value==='pending'&&saved.length)continue
     rows.push([m.name,a.week,a.title,runs.length,saved.length?'Completed':'Pending',saved.map(t=>t.finished).sort().at(-1)||'',saved.length?Math.max(...saved.map(t=>t.points)):''])
   }
   const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
