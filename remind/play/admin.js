@@ -32,7 +32,7 @@ function login(reset=false,name=''){
     ${reset?`<p>Organisers can ask the programme owner to change their password. Only the owner can use this recovery form.</p>
       <button type="button" id="request-code">Send owner code</button>
       <label>One-time code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
-    <label>${reset?'New password (at least 12 characters)':'Password'}<input type="password" name="password" autocomplete="${reset?'new':'current'}-password" ${reset?'minlength="12"':''} required></label>
+    <label>${reset?'New password (at least 10 characters)':'Password'}<input type="password" name="password" autocomplete="${reset?'new':'current'}-password" ${reset?'minlength="10"':''} required></label>
     ${reset?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required></label>':''}
     <button class="primary">${reset?'Reset password':'Sign in'}</button>
     <button type="button" id="forgot">${reset?'Back to sign in':'Forgot password?'}</button></form>`)
@@ -44,7 +44,7 @@ function login(reset=false,name=''){
   el('forgot').onclick=()=>login(!reset,username.value)
   if(reset)el('request-code').onclick=run(async()=>{
     if(!username.reportValidity()){status.textContent='Enter your username.';return}
-    if(username.value.trim().toLowerCase()!=='nuthana')throw Error('Ask the programme owner to change your password.')
+    if(username.value.trim().replace(/ +/g,' ').toLowerCase()!=='nuthana')throw Error('Ask the programme owner to change your password.')
     await send('ownerRecovery',{username:username.value})
     status.textContent='Check your registered inbox for a recovery code or password reset link.'
   })
@@ -87,7 +87,7 @@ function bindTeam(){
   }
   cancel.onclick=()=>edit()
   form.onsubmit=run(async()=>{
-    const username=name.value.trim().toLowerCase(),id=form.dataset.id
+    const username=name.value.trim().replace(/ +/g,' ').toLowerCase(),id=form.dataset.id
     const password=el('staff-password').value
     if(password!==el('staff-confirm').value){output.textContent='Passwords do not match.';return}
     if(!confirm(id?'Change the password for '+username+' and sign them out?':'Give '+username+' access to participant records and activity controls?'))return
@@ -144,8 +144,8 @@ function dashboard(){
   view.innerHTML=`<div class="row"><h2>Organiser dashboard</h2><button id="logout">Sign out</button></div>
     ${data.owner?`<details class="box" id="team"><summary>Organiser access</summary>
       <p>Organisers can manage activities and participants, view results and export records.</p>
-      <form id="staff-add"><label>Username<input autocomplete="off" id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_]{2,29}" title="3–30 letters, digits or underscores, starting with a letter"></label><label>Password (at least 12 characters)<input id="staff-password" type="password" autocomplete="new-password" minlength="12" required></label>
-      <label>Confirm password<input id="staff-confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+      <form id="staff-add"><label>Username<input autocomplete="off" id="staff-name" required pattern="[A-Za-z][A-Za-z0-9_ ]{2,29}" title="3–30 letters, spaces, digits or underscores, starting with a letter"></label><label>Password (at least 10 characters)<input id="staff-password" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label>Confirm password<input id="staff-confirm" type="password" autocomplete="new-password" minlength="10" required></label>
       <div class="row"><button type="submit" class="primary">Give access</button><button type="button" id="staff-cancel" hidden>Cancel</button></div></form>
       <p role="status" id="staff-result"></p><div id="staff-list"></div></details>`:''}
     ${cohort?`<section class="box"><div class="row"><h3>Leaderboard</h3>${select('progress-week',[[0,'All Time'],...weeks.map(w=>[w,'Week '+w])])}<button id="refresh">Refresh</button></div><div id="standings" class="scroll"></div></section>
@@ -368,7 +368,7 @@ function recovery(){
     return
   }
   view.innerHTML=`<form class="panel login"><h1>Reset password</h1>
-    <label>New password (12–72 characters)<input type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+    <label>New password (10–72 characters)<input type="password" autocomplete="new-password" minlength="10" maxlength="72" required></label>
     <label>Repeat password<input type="password" autocomplete="new-password" required></label>
     <button class="primary">Save password</button></form>`
   passwordEyes(view)

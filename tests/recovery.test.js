@@ -46,12 +46,13 @@ test('Owner can set organiser passwords, restrict delegation and revoke existing
   const a=(await call('login',ownerLogin)).cookie
   await call('ownerRecovery',{username:'nuthana'})
   assert.equal(delivered,owner.email)
-  const user={username:'priya'}
-  const details={...user,password:'test-long-password'}
-  await call('admin/staffPassword',user,a,400)
+  const user={username:'Priya Jain'}
+  const details={...user,password:'Abcd1234!x'}
+  await call('admin/staffPassword',{...user,password:'Abcd1234!'},a,400)
   await call('admin/staffPassword',details,a)
   await call('admin/staffPassword',details,a,409)
-  const first=(await call('login',details)).cookie
+  assert.equal(staff.email,'staff-priya.jain@remind.invalid')
+  const first=(await call('login',{...details,username:'priya  jain'})).cookie
   await call('admin/staffPassword',details,first,403)
   await call('admin/staffPassword',{...details,id:staff.id,password:'replacement-password'},a)
   await call('admin/team',{},first,401)

@@ -1,3 +1,5 @@
+// Dots are reserved for spaces in internal Auth addresses. Existing names stay unchanged.
+const staffEmail=name=>'staff-'+name.replaceAll(' ','.')+'@remind.invalid'
 import {readFile} from 'node:fs/promises'
 import {randomUUID,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
@@ -143,7 +145,7 @@ export function supabase(env){
         const {users}=await send('/auth/v1/admin/users?page='+page+'&per_page=100',undefined,'GET')
         for(const user of users){
           const name=user.app_metadata?.remind_organiser
-          if(user.id!==admin&&typeof name==='string'&&user.email==='staff-'+name+'@remind.invalid')
+          if(user.id!==admin&&typeof name==='string'&&user.email===staffEmail(name))
             rows.push({id:user.id,name,active:user.app_metadata.enabled===true})
         }
         if(users.length<100)break
@@ -160,7 +162,7 @@ export function supabase(env){
         await send('/auth/v1/admin/users/'+id,{password},'PUT')
         return
       }
-      await send('/auth/v1/admin/users',{email:'staff-'+name+'@remind.invalid',email_confirm:true,password,
+      await send('/auth/v1/admin/users',{email:staffEmail(name),email_confirm:true,password,
         app_metadata:{remind_organiser:name,enabled:true}})
     },
     async disableStaff(id){
@@ -182,7 +184,7 @@ export function supabase(env){
     },
     async authenticate(name,password){
       const owner=name==='nuthana'
-      const email=owner?(await send('/auth/v1/admin/users/'+admin,undefined,'GET')).email:'staff-'+name+'@remind.invalid'
+      const email=owner?(await send('/auth/v1/admin/users/'+admin,undefined,'GET')).email:staffEmail(name)
       const {user}=await send('/auth/v1/token?grant_type=password',{email,password})
       if(!user?.email_confirmed_at)return false
       if(owner)return user.id===admin?'owner':false

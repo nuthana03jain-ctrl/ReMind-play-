@@ -184,8 +184,8 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
         return result
       }
       const participant=async()=>schedule(...await Promise.all([rpc('me',{session}),report()]))
-      const username=typeof body.username==='string'?body.username.trim().toLowerCase():''
-      const validName=/^[a-z][a-z0-9_-]{2,29}$/.test(username)
+      const username=typeof body.username==='string'?body.username.trim().replace(/ +/g,' ').toLowerCase():''
+      const validName=/^[a-z][a-z0-9_ -]{2,29}$/.test(username)
       if(op==='ownerRecovery'&&db.ownerRecovery){
         limit('recover',3)
         check(username==='nuthana')
@@ -195,7 +195,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
       if(op==='resetOrganiser'&&db.resetOrganiser){
         limit('reset:'+req.socket.remoteAddress,6)
         check(username==='nuthana'&&typeof body.code==='string'&&/^\d{6,10}$/.test(body.code))
-        check(typeof body.password==='string'&&body.password.length>=12&&Buffer.byteLength(body.password)<=72)
+        check(typeof body.password==='string'&&body.password.length>=10&&Buffer.byteLength(body.password)<=72)
         const id=await db.resetOrganiser(username,body.code,body.password).catch(()=>false)
         if(!id)return json({error:'Check the username and code. If it expired, request a new code.'},400)
         if(db.organiserSession)await db.organiserSession({expires:0},id)
@@ -206,7 +206,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
       if(op==='reset'&&db.reset){
         limit('reset',10)
         check(typeof body.access==='string'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(body.access))
-        check(typeof body.password==='string'&&body.password.length>=12&&Buffer.byteLength(body.password)<=72)
+        check(typeof body.password==='string'&&body.password.length>=10&&Buffer.byteLength(body.password)<=72)
         check(await db.reset(body.access,body.password).catch(()=>false),400)
         if(db.organiserSession)await db.organiserSession({expires:0},'owner')
         admins.clear()
@@ -246,8 +246,8 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
             if(found&&!body.id)return json({error:'Username already exists. Select Change password below.'},409)
             if(body.id)check(found&&found.id===body.id&&uuid(body.id),409)
             const password=body.password
-            if(typeof password!=='string'||password.trim().length<12||Buffer.byteLength(password)>72)
-              return json({error:'Use at least 12 characters and at most 72 bytes.'},400)
+            if(typeof password!=='string'||password.trim().length<10||Buffer.byteLength(password)>72)
+              return json({error:'Use at least 10 characters and at most 72 bytes.'},400)
             await db.staffPassword(username,password,found?.id)
             if(found){
               if(db.organiserSession)await db.organiserSession({expires:0},found.id)

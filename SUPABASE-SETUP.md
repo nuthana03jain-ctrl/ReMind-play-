@@ -25,7 +25,7 @@ Under Manage games choose a date and save each game separately. Lock stops new s
 
 The owner signs in as `nuthana` with the existing Supabase organiser password. In Supabase Authentication → Email Templates → Reset Password, include `{{ .Token }}` for numeric recovery. The owner’s verified inbox is used only for password recovery. Existing recovery links are also supported when APP_ORIGIN followed by /remind/play/admin/login is in the allowed redirects.
 
-The owner can open Organiser access, enter a username and a unique password of at least 12 characters, and select Give access. Share credentials privately after verifying identity. For existing accounts select Change password. This signs out the previous session. Organisers can view and export participant records, manage participant accounts and change activities. Only the owner can manage other organisers. Revocation retires the username and blocks dashboard requests.
+The owner can open Organiser access, enter a username and a unique password of at least 10 characters, and select Give access. Share credentials privately after verifying identity. For existing accounts select Change password. This signs out the previous session. Organisers can view and export participant records, manage participant accounts and change activities. Only the owner can manage other organisers. Revocation retires the username and blocks dashboard requests.
 
 
 ## Video and worksheet scheduling
