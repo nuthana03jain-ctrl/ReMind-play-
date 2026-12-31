@@ -269,8 +269,9 @@ ${a.title} ${when}.
           player.append(frame)
           return
         }
-        player.innerHTML='<video controls playsinline preload="metadata"></video><small role="status">Loading preview…</small>'
+        player.innerHTML='<video controls controlslist="nodownload" playsinline preload="metadata"></video><small role="status">Loading preview…</small>'
         const video=player.querySelector('video')
+        video.oncontextmenu=event=>event.preventDefault()
         const note=player.querySelector('small')
         video.setAttribute('aria-label','Preview of '+a.title)
         video.onloadedmetadata=()=>{note.textContent='Only you can see this preview. The release date stays the same.'}

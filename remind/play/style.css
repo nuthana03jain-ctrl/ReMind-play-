@@ -116,7 +116,7 @@ article h3{overflow-wrap:anywhere}
 article .meta{gap:4px}
 article button{padding:10px 13px}
 }
-#brand img{width:174px;display:block}
+#brand img{width:145px;height:auto;object-fit:contain;display:block}
 nav{height:72px}
 main{padding-top:20px}
 .hero{padding:24px 3.5%}
@@ -143,7 +143,7 @@ td:nth-child(2){overflow-wrap:anywhere;max-width:140px}
 td:last-child{white-space:nowrap}
 .summary{font-weight:600;color:var(--wine)}
 @media(max-width:650px){
-#brand img{width:clamp(104px,34vw,145px)}
+#brand img{width:clamp(100px,30vw,128px)}
 nav{height:60px}
 main{padding-top:12px}
 .hero{padding:16px 15px 100px}
@@ -309,7 +309,8 @@ input:autofill{-webkit-text-fill-color:#38202c;box-shadow:0 0 0 60px white inset
  .exercise{padding-bottom:30mm}
 }
 
-#back{padding:0;width:40px;height:40px;min-height:40px;flex:none;justify-content:center;font-size:24px}
+#back{padding:0;width:44px;height:44px;min-height:44px;flex:none;justify-content:center;border:0;border-radius:14px;background:#f7edf1;color:var(--wine)}
+#back:hover{background:#efdae3}
 #back[hidden]{display:none}
 @media(max-width:480px){
  nav:has(#back:not([hidden])){gap:6px}
@@ -523,7 +524,7 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .activities .activity-status:not(.done){background:#f1eeed;color:#63575d;gap:6px}
 .activities .activity-status:not(.done) svg{width:17px}
 
-.lesson-preview p{margin:0 0 18px;color:var(--muted);line-height:1.6}
+.lesson-preview p.video-description{max-width:none;margin:0 auto 20px;text-align:center;text-wrap:balance;color:var(--muted);line-height:1.6}
 .lesson-preview video{aspect-ratio:16/9;object-fit:contain}
 .lesson .replay{background:white;color:var(--wine);border:1px solid #c7778c;border-radius:12px}
 .lesson [role=status]:empty{display:none}
@@ -633,3 +634,7 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 #video-check input{width:100%;min-width:0}
 #lesson-description{width:100%;min-width:0;font:inherit;color:var(--ink);background:white;border:1px solid #866976;border-radius:12px;padding:12px;resize:vertical}
 .video-description{white-space:pre-line;overflow-wrap:anywhere}
+.lesson h1{overflow-wrap:anywhere;text-wrap:balance;text-align:center}
+.programme .video-day article>div{text-align:left;overflow-wrap:anywhere}
+.lesson video::-webkit-media-controls-download-button,
+.preview-player video::-webkit-media-controls-download-button{display:none}

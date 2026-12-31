@@ -383,7 +383,7 @@ function watch(i){
   show(`<section class="panel lesson"><div class="eyebrow">Week ${week} · Video ${i+1}</div><h1>${videoTitle(i)}</h1>
     <div class="lesson-preview">
       ${videoDescription(i)}
-      <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
+      <video controls controlslist="nodownload" playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     </div>
     <div class="reflection" hidden><div class="save-result" role="status"></div>
       <div class="aurora">${stars}<div class="eyebrow">A thought to keep</div>
@@ -399,6 +399,8 @@ function watch(i){
     video.controls=true
     video.setAttribute('aria-label',videoSlot(i)?.title||videoTitle(i))
   }
+  video.setAttribute('controlslist','nodownload')
+  video.oncontextmenu=event=>event.preventDefault()
   const reflection=app.querySelector('.reflection')
   const status=app.querySelector('.lesson > p[role=status]')
   video.onerror=()=>{status.textContent='This lesson is unavailable. Please check with your organiser.'}
