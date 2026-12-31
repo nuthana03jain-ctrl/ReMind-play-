@@ -2,7 +2,7 @@ export function access(organiser,form){
   const base=organiser?'../':'./'
   return `<div class="access">
     <section class="credentials">
-      <img src="${base}logo.svg?v=spaced-3" alt="ReMind" width="186">
+      <img src="${base}logo.svg?v=wordmark-4" alt="ReMind" width="186">
       <div class="roles" role="navigation" aria-label="Choose your role">
         <a href="${base}?access=participant" ${organiser?'':'aria-current="page"'}>Participant</a>
         <a href="${base}admin/" ${organiser?'aria-current="page"':''}>Organiser</a>
