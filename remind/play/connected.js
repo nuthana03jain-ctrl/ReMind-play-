@@ -1,4 +1,4 @@
-import {access,passwordEyes} from './access.js?v=mobile-1'
+import {access,passwordEyes} from './access.js?v=portrait-2'
 import {mount} from './app.js?v=benefits-1'
 const main=document.querySelector('main')
 async function api(op,body={}){

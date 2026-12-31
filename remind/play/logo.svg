@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="306" height="68" viewBox="0 0 306 68">
-<g fill="#641a2a">
+<svg xmlns="http://www.w3.org/2000/svg" width="284" height="68" viewBox="0 0 284 68">
+<g fill="#641a2a" transform="scale(.74 1)">
 <path d="M32 14C49 16 49-3 72 6C50 2 53 21 32 14M29 27C48 29 50 5 76 7C57 9 60 31 29 27M42 30Q56 28 64 17Q58 31 42 30M44 34Q59 33 65 20Q60 38 44 34M63 27C53 61 24 47 14 55C37 47 54 75 68 32C57 56 46 58 34 55Q57 54 63 27M0 43Q3 30 19 30Q7 33 0 43M4 53Q9 39 25 45Q10 43 4 53M9 54Q16 45 28 50Q16 49 9 54"/>
 <path d="M59 65Q62 54 70 46L73 38L65 29Q77 42 89 38L88 34L90 32L88 30L90 29L89 26L92 25L86 18Q87 10 77 7Q88 8 88 18L94 25L91 27L92 30L90 31L92 33L90 35Q94 42 83 41Q67 40 59 65M76 20L84 21L83 18L85 19Q84 25 76 20M76 17Q80 13 85 17Q81 15 76 17"/>
 <path id="piece" d="M20 23h4v-3q3-3 5 0v3h4v4q5-1 4 3q0 2-4 2v4h-5q1-5-3-4q-2 0-1 4h-4v-4q-5 1-4-3q0-2 4-2z" fill="#dc8999"/>
 <path d="M30 37h4q-1-5 3-4q2 0 2 4h5v4q5-2 4 2q0 3-4 2v5h-5q1-5-3-4q-2 0-2 4h-4v-4q-5 1-4-3q0-2 4-2z"/>
 </g>
-<text x="99" y="54" font-family="Georgia,Times New Roman,serif" font-size="59" font-weight="bold" letter-spacing="-2" textLength="200" lengthAdjust="spacingAndGlyphs" fill="#572633">ReMind</text>
+<text x="79" y="54" font-family="Georgia,Times New Roman,serif" font-size="59" font-weight="bold" letter-spacing="-2" textLength="200" lengthAdjust="spacing" fill="#572633">ReMind</text>
 </svg>
