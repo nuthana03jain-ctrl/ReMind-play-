@@ -287,7 +287,12 @@ function lessonSource(i){
   if(online)return 'videos/week-'+week+'-'+(i+1)+'.mp4'
   return lessons[week-1].videos[i]
 }
+function videoSlot(i){
+  return online&&profile.resources?.find(a=>a.week===week&&a.day===1+i*2)
+}
 function videoTitle(i){
+  const slot=videoSlot(i)
+  if(slot?.linked)return slot.title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
   return lessons[week-1].videoTitles?.[i]??'Video '+(i+1)
 }
 function resourceLabel(day){
@@ -317,7 +322,7 @@ function videoCard(i){
     :watched?button('<span aria-hidden="true">↻</span> Watch again','watch:'+i,'activity-action rewatch',`aria-label="Watch again — ${title}"`)
     :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
   return `<div class="day video-day"><article class="${featured?'featured-video':''}">
-    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
+    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${videoSlot(i)?.linked?'':featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
     ${action}</article></div>`
 }
 const reflectionPositions=new Map()
@@ -340,7 +345,7 @@ function prepareLesson(){
   lessonObserver?.disconnect()
   const watchButton=app.querySelector('[data-action="watch:0"]')
   const network=navigator.connection
-  if(!online||week!==1||!watchButton||network?.saveData||/2g/.test(network?.effectiveType)||!window.IntersectionObserver)return
+  if(!online||videoSlot(0)?.linked||week!==1||!watchButton||network?.saveData||/2g/.test(network?.effectiveType)||!window.IntersectionObserver)return
   lessonObserver=new IntersectionObserver(entries=>{
     if(!entries.some(entry=>entry.isIntersecting)||!watchButton.isConnected)return
     lessonObserver.disconnect()
@@ -362,7 +367,8 @@ function watch(i){
   const src=lessonSource(i)
   if(!src)return
   const key=videoKey(i)
-  const first=week===1&&i===0
+  const link=videoSlot(i)?.link
+  const first=!link&&week===1&&i===0
   const messages=lessons[week-1].affirmations?.[i]??[
     'I can take one small idea from this lesson and try it today.',
     'I can practise at my own pace.',
@@ -398,7 +404,7 @@ function watch(i){
   const next=reflectionIndex(key,messages)
   if(next!==undefined)displayReflection((next+messages.length-1)%messages.length)
   const lessonWeek=week
-  video.onended=()=>{
+  const complete=()=>{
     if(online)saveCompletion(lessonWeek,1+i*2,reflection.querySelector('.save-result'))
     const index=reflectionIndex(key,messages)??0
     const following=(index+1)%messages.length
@@ -411,6 +417,35 @@ function watch(i){
     displayReflection(index)
     reflection.scrollIntoView({block:'nearest'})
   }
+  if(link){
+    const frame=document.createElement('iframe')
+    frame.title=videoSlot(i).title
+    frame.src=link
+    frame.allowFullscreen=true
+    const mark=document.createElement('button')
+    mark.textContent='Mark as watched'
+    mark.className='primary'
+    mark.onclick=complete
+    frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture'
+    frame.referrerPolicy='strict-origin-when-cross-origin'
+    const reload=document.createElement('button')
+    reload.type='button'
+    reload.textContent='Reload video'
+    reload.onclick=()=>{
+      status.textContent='If the player stays blank, ask your organiser to check Drive sharing and video processing.'
+      frame.src=link
+    }
+    const controls=document.createElement('div')
+    controls.className='actions'
+    controls.append(mark,reload)
+    video.replaceWith(frame,controls)
+    reflection.querySelector('.replay').onclick=()=>{
+      frame.src=link
+      frame.scrollIntoView({block:'center'})
+    }
+    return
+  }
+  video.onended=complete
   reflection.querySelector('.replay').onclick=()=>{
     video.currentTime=0
     video.focus()

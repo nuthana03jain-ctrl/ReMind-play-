@@ -49,6 +49,7 @@ test('Drive serves only unique, downloadable, released lessons through the priva
       [video,duplicate,duplicate]})
   },async()=>({}))
   assert.deepEqual([...(await drive.index()).keys()],['resource-6-3'])
+  assert.match((await drive.index()).issues.get("resource-6-1"),/Multiple copies/)
   let enabled=false
   const organiser="owner.test"
   const server=makeServer({
@@ -74,4 +75,27 @@ test('Drive serves only unique, downloadable, released lessons through the priva
   assert.equal(response.status,206)
   assert.equal(await response.text(),'ok')
   assert.equal(streams,2)
+})
+
+import {drivePreview} from '../server/main.js'
+test('Drive previews keep resource keys and reject folders and unrelated hosts',()=>{
+  const base='https://drive.google.com/file/d/1234567890abc'
+  assert.equal(drivePreview(base+'/view?usp=sharing&resourcekey=0-abc'),base+'/preview?resourcekey=0-abc')
+  assert.equal(drivePreview('https://drive.google.com/open?id=1234567890abc'),base+'/preview')
+  for(const url of [base.replace('.com','.com.example'),base.replace('/file/d','/drive/folders'),base+'/view?resourcekey=%22',null])
+    assert.equal(drivePreview(url),null)
+})
+
+test('Drive identifies blocked, missing and ambiguous lessons despite case and spacing',async()=>{
+  const folder={name:' week  1 ',id:'one',mimeType:'application/vnd.google-apps.folder'}
+  const video={name:'VIDEO  1.MP4 ',id:'lesson',mimeType:'video/mp4',capabilities:{canDownload:true}}
+  const drive=driveLibrary({REMIND_DRIVE_FOLDER_ID:'root',REMIND_DRIVE_CREDENTIALS:'mock'},async url=>{
+    const q=new URL(url).searchParams.get('q')
+    if(!q)return Response.json({...folder,capabilities:{canListChildren:true}})
+    return Response.json({files:q.startsWith("'root'")?[folder]:[video,{...video,name:'Video 2.mp4',capabilities:{canDownload:false}}]})
+  },async()=>({}))
+  const index=await drive.index()
+  assert.equal(index.get('resource-1-1'),'lesson')
+  assert.match(index.issues.get('resource-1-3'),/blocks/)
+  assert.match(index.issues.get('resource-2-1'),/folder/)
 })

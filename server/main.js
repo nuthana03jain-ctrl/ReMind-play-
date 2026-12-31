@@ -20,6 +20,16 @@ function clean(value,max){
   check(typeof value==='string'&&value.length<=max&&/^[\p{L}\p{M}\p{N} .'’_-]+$/u.test(value)&&/\p{L}/u.test(value))
   return value.normalize('NFC').trim().replace(/ +/g,' ')
 }
+export function drivePreview(link){
+  if(typeof link!=='string'||link.length>2048||!URL.canParse(link))return null
+  const url=new URL(link)
+  if(url.origin!=='https://drive.google.com'||url.username||url.password)return null
+  const id=url.pathname==='/open'?url.searchParams.get('id'):
+    /^\/file\/d\/([\w-]+)(?:\/(?:view|preview))?\/?$/.exec(url.pathname)?.[1]
+  const key=url.searchParams.get('resourcekey')
+  if(!id||!/^[-\w]{10,200}$/.test(id)||(key!==null&&!/^[-\w]{1,200}$/.test(key)))return null
+  return 'https://drive.google.com/file/d/'+id+'/preview'+(key?'?resourcekey='+key:'')
+}
 export function makeServer(db,origin,drive=driveLibrary(process.env)){
   const library=()=>shared('drive',async()=>{
     try{
@@ -49,16 +59,19 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
     return next.value
   }
   const report=()=>shared('report',async()=>normaliseReport(await db.rpc('report',{})))
-  async function resources(cohort){
+  async function resources(cohort,admin=false){
     const [dates,videoIndex]=await Promise.all([shared(cohort,()=>db.resources(cohort),5000),drive?library():null])
     const today=dayIST(Date.now())
     return lessons.flatMap((lesson,index)=>[1,3,5].map(day=>{
       const week=index+1,game='resource-'+week+'-'+day
       const title=day===5?'Worksheet · '+lesson.title:(lesson.videoTitles?.[day===1?0:1]??'Video '+(day===1?1:2))
-      const ready=day===5||(drive?!!videoIndex?.has(game):week===1&&day===1)
+      const link=!drive&&day!==5&&drivePreview(dates[game]?.link)
+      const ready=!!link||day===5||(drive?!!videoIndex?.has(game):week===1&&day===1)
       const item=dates[game]??{enabled:ready&&(day===5||!drive),date:null}
-      return {game,week,day,title,ready,resource:true,enabled:item.enabled,date:item.date,
-        open:ready&&item.enabled&&(!item.date||item.date<=today)}
+      const open=ready&&item.enabled&&(!item.date||item.date<=today)
+      return {game,week,day,title:link?item.title:title,ready,resource:true,enabled:item.enabled,date:item.date,
+        ...(admin&&videoIndex?.issues?.has(game)?{driveIssue:videoIndex.issues.get(game)}:{}),
+        open,...(link?{linked:true,...(admin||open?{link}:{})}:{})}
     }))
   }
   async function participantResources(profile,report){
@@ -88,7 +101,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
     res.setHeader('Cache-Control','private, no-store')
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('X-Content-Type-Options','nosniff')
-    res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-src https://drive.google.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     const json=(value,status=200)=>{
       res.writeHead(status,{'Content-Type':'application/json'})
       res.end(JSON.stringify(value))
@@ -132,7 +145,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
             const [member,data]=await Promise.all([db.rpc('me',{session}),report()])
             check(member,403)
             const slots=await participantResources(member,data)
-            check(slots.find(a=>a.game===slot)?.open,403)
+            check(slots.some(a=>a.game===slot&&a.open&&!a.linked),403)
           }
           const id=drive&&(await library())?.get(slot)
           check(drive?id:slot==='resource-1-1'&&db.lesson,404)
@@ -265,7 +278,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
             catch{data.done=null}
           }
           data.driveStatus=!drive?'unconfigured':await library()?'connected':'unavailable'
-          data.resources=data.cohorts.length?await resources(data.cohorts[0].id):[]
+          data.resources=data.cohorts.length?await resources(data.cohorts[0].id,true):[]
           return json(data)
         }
         if(action==='resource'){
@@ -273,9 +286,21 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
           check((await report()).cohorts[0]?.id===body.cohort,403)
           const date=playDate(body.release)
           check(date||!body.enabled)
-          return serialAccess(body.cohort,async()=>{
+          return await serialAccess(body.cohort,async()=>{
             const dates=await db.resources(body.cohort)
-            dates[body.game]={enabled:body.enabled,date}
+            const entry={...dates[body.game],enabled:body.enabled,date}
+            if(body.link!==undefined){
+              check(!body.game.endsWith('-5'))
+              if(body.link===''){
+                delete entry.link
+                delete entry.title
+              }else{
+                entry.link=drivePreview(body.link)
+                check(entry.link&&typeof body.title==='string'&&body.title.trim()&&body.title.length<=120)
+                entry.title=body.title.trim()
+              }
+            }
+            dates[body.game]=entry
             await db.resources(body.cohort,dates)
             reads.delete(body.cohort)
             return json({ok:true})

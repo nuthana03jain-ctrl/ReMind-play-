@@ -58,6 +58,19 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
  t.diagnostic('Shared report reads: '+reports)
  const {cookie}=players[0]
  await call('admin/report',{},cookie,401)
+ const slot={cohort,game:'resource-2-3',enabled:true,release:'2099-01-01T00:00:00+05:30'}
+ const lesson={...slot,title:'Focus & recall',link:'https://drive.google.com/file/d/1234567890abc/view'}
+ await call('admin/resource',lesson,cookie,401)
+ await call('admin/resource',{...lesson,link:'https://example.org'},admin,400)
+ await manage('resource',lesson)
+ const lookup=data=>data.resources.find(a=>a.game===slot.game)
+ const preview=lesson.link.replace('/view','/preview')
+ assert.equal(lookup(await manage('report')).link,preview)
+ assert.equal(lookup((await call('me',{},cookie)).data).link,undefined)
+ await manage('resource',{...slot,release:'2025-01-01T00:00:00+05:30'})
+ assert.equal(lookup((await call('me',{},cookie)).data).link,preview)
+ await manage('resource',{...slot,link:'',enabled:false})
+ assert.equal(lookup(await manage('report')).link,undefined)
  const game='number-rush'
  const moves=[0,1,2].flatMap(r=>[...Array.from({length:9},(_,i)=>'number:'+([i+1,9-i,2*(i+1)][r])),'next'])
  await call('start',{game,level:0,id:randomUUID()},cookie,403)

@@ -226,12 +226,16 @@ ${a.title} ${when}.
     if(a.resource&&a.day!==5){
       const n=a.day===1?1:2
       const connected=data.driveStatus==='connected'
-      const message=data.driveStatus==='unavailable'?'Unable to check video':a.ready?
+      const message=a.link?'Drive link saved':data.driveStatus==='unavailable'?'Unable to check video':a.ready?
         (connected?'Video detected':'Existing video'):connected?'Waiting for video':'No video available'
       panel.innerHTML=`<div class="row"><strong>Video ${n} · ${message}</strong>
         ${a.ready?'<button type="button" aria-expanded="false">Preview video</button>':''}</div>
-        ${connected&&!a.ready?`<small>Check Week ${a.week} / Video ${n}.mp4 and download permissions.</small>`:''}
-        <div class="preview-player"></div>`
+        ${connected&&!a.ready?`<small>${esc(a.driveIssue||'Check the video in the connected folder.')}</small>`:''}
+        <div class="preview-player"></div>
+        ${data.driveStatus==='unconfigured'?`<label>Video title<input id="lesson-title" maxlength="120" value="${esc(a.title)}"></label>
+        <label>Google Drive file link<input id="lesson-link" type="url" placeholder="https://drive.google.com/file/d/…" value="${esc(a.link||'')}"></label>
+        <small>Give participants Viewer access in Drive. Anyone with the link can share it if you enable public link sharing.</small>
+        ${a.link?'<small>Clear the link and save to restore the previous video source.</small>':''}`:''}`
       const toggle=panel.querySelector('button')
       if(toggle)toggle.onclick=()=>{
         const player=panel.querySelector('.preview-player')
@@ -240,6 +244,14 @@ ${a.title} ${when}.
         toggle.setAttribute('aria-expanded',String(show))
         player.replaceChildren()
         if(!show)return
+        if(a.link){
+          const frame=document.createElement('iframe')
+          frame.src=a.link
+          frame.title=a.title
+          frame.allowFullscreen=true
+          player.append(frame)
+          return
+        }
         player.innerHTML='<video controls playsinline preload="metadata"></video><small role="status">Loading preview…</small>'
         const video=player.querySelector('video')
         const note=player.querySelector('small')
@@ -255,7 +267,7 @@ ${a.title} ${when}.
     el('schedule').innerHTML=`<form data-index="${i}" data-id="${a.game}">
       <div><small>${label}</small></div>
       <input type="date" aria-label="Opening date for ${esc(a.title)}" name="release" value="${a.date||''}">
-      <button value="save">Save date</button>
+      <button value="save">${a.resource&&a.day!==5?"Save video and date":"Save date"}</button>
       <button class="primary" value="${open||upcoming||a.resource&&a.enabled?'lock':'unlock'}">${open||upcoming||a.resource&&a.enabled?'Lock':'Unlock now'}</button>
     </form>`
   }
@@ -266,10 +278,17 @@ ${a.title} ${when}.
     const action=e.submitter?.value||'save'
     const day=action==='unlock'?date():action==='lock'?a.date:f.elements.release.value
     if(action==='save'&&(!day||day<date()))return feedback('Choose today or a future date.','error')
+    const extra={}
+    if(a.resource&&a.day!==5&&el('lesson-link')){
+      extra.link=el('lesson-link').value.trim()
+      extra.title=el('lesson-title').value.trim()
+      if(extra.link&&(!extra.title||!extra.link.startsWith('https://drive.google.com/')))
+        return feedback('Enter a title and a Google Drive file link.','error')
+    }
     const enabled=action!=='lock'
     feedback(action==='save'?'Saving date…':enabled?'Unlocking…':'Locking…','pending')
     try{
-      await admin(a.resource?'resource':'assign',{cohort,game:a.game,release:day?day+'T00:00:00+05:30':null,enabled})
+      await admin(a.resource?'resource':'assign',{...extra,cohort,game:a.game,release:day?day+'T00:00:00+05:30':null,enabled})
       const fresh=await admin('report')
       const saved=(a.resource?fresh.resources:fresh.assignments).find(item=>item.game===a.game&&(a.resource||item.cohort===cohort))
       if(!saved||saved.enabled!==enabled||(enabled&&saved.date!==day))throw Error('Unconfirmed')
@@ -286,7 +305,7 @@ ${a.title} ${when}.
       feedback('✓ '+kind+confirmation+detail,'success')
     }catch{
       status.textContent=''
-      feedback('Couldn’t confirm the change. Refresh to check the saved schedule.','error')
+      feedback(extra.link?'Couldn’t confirm the save. Check the Drive file link and refresh to verify.':'Couldn’t confirm the change. Refresh to check the saved schedule.','error')
     }
   })
   for(const id of ['search','week','completion'])el(id).oninput=render

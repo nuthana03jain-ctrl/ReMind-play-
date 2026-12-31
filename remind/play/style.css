@@ -626,3 +626,8 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .benefit-note{margin-top:12px;padding-top:12px;border-top:1px solid #e6cec6}
 .benefit-note strong{color:#68213e}
 .benefit-note p{margin:4px 0 0}
+
+.lesson-preview iframe,.preview-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#171216}
+.lesson-preview .actions{margin-top:16px;flex-wrap:wrap}
+#video-check label{display:grid;gap:6px;margin:12px 0}
+#video-check input{width:100%;min-width:0}

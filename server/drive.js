@@ -40,15 +40,26 @@ export function driveLibrary(env,request=fetch,authorize){
         throw Error('Cannot read Drive folder')
       const folders=await children(root)
       const result=new Map()
+      result.issues=new Map()
+      const normal=name=>name.trim().toLowerCase().replace(/\s+/g,' ')
       await Promise.all(Array.from({length:6},async(_,i)=>{
         const week=i+1
-        const matches=folders.filter(f=>f.name==='Week '+week&&f.mimeType===folderType)
-        if(matches.length!==1)return
-        const videos=await children(matches[0].id)
+        const matches=folders.filter(f=>normal(f.name)==='week '+week&&f.mimeType===folderType)
+        const videos=matches.length===1?await children(matches[0].id):[]
         for(const n of [1,2]){
-          const found=videos.filter(f=>f.name==='Video '+n+'.mp4')
-          if(found.length===1&&found[0].mimeType==='video/mp4'&&found[0].capabilities?.canDownload)
-            result.set('resource-'+week+'-'+(2*n-1),found[0].id)
+          const slot='resource-'+week+'-'+(2*n-1)
+          const name='Video '+n+'.mp4'
+          const found=videos.filter(f=>normal(f.name)===normal(name))
+          const file=found[0]
+          const issue=!matches.length?'No visible Week '+week+' folder directly inside the connected folder.':
+            matches.length>1?'Multiple Week '+week+' folders found. Give each week a unique folder.':
+            !file?'No visible '+name+' directly inside Week '+week+'.':
+            found.length>1?'Multiple copies of '+name+' found. Rename the extra copies.':
+            file.mimeType==='application/vnd.google-apps.shortcut'?'This is a shortcut. Place the actual MP4 here.':
+            file.mimeType!=='video/mp4'?'Drive does not recognise this file as MP4. Check the video format.':
+            !file.capabilities?.canDownload?'Drive blocks the service account from reading video data. Keep access restricted and check download permissions for this file.':null
+          if(issue)result.issues.set(slot,issue)
+          else result.set(slot,file.id)
         }
       }))
       return result
