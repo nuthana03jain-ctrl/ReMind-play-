@@ -1,4 +1,4 @@
-import {access,passwordEyes} from './access.js?v=portrait-2'
+import {access,passwordEyes} from './access.js?v=spaced-3'
 const view=document.querySelector('#view')
 const status=document.querySelector('#status')
 const el=id=>document.getElementById(id)
