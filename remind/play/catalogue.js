@@ -149,6 +149,10 @@ export function score100(id,level,raw){
 // Public weekly resources. Set video to the corresponding HTTPS lesson page.
 export const lessons = [
   {title:'Remember the details',theme:'Memory in practice',intro:'Practise remembering a name, a plan or where you left your keys. Start with one detail that matters to you.',affirmation:'I give myself time to remember, one detail at a time.',
+    videoDescriptions:[
+      'Ever walked into a room and forgotten why? Explore why everyday details slip your mind.',
+      'Explore simple ways to remember names, everyday tasks and the things you need.'
+    ],
     videoTitles:['Why Do I Keep Forgetting?', 'Simple Tricks to Remember More'],
     affirmations:[
       [

@@ -233,21 +233,25 @@ ${a.title} ${when}.
         ${connected&&!a.ready?`<small>${esc(a.driveIssue||'Check the video in the connected folder.')}</small>`:''}
         <div class="preview-player"></div>
         <label>Video title<input id="lesson-title" maxlength="120" value="${esc(a.title)}"></label>
-        <small>Participants see this title on the weekly page and in the player. Keep the filename in Drive unchanged.</small>
-        <button type="button" id="save-title">Save title</button>
+        <label>Video description (optional)<textarea id="lesson-description" rows="3" maxlength="300" placeholder="Describe the video in one or two sentences.">${esc(a.description??'')}</textarea></label>
+        <small>Up to 300 characters. Participants see this below the title on the weekly page and above the player.</small>
+        <button type="button" id="save-title">Save title and description</button>
         ${data.driveStatus==='unconfigured'?`<label>Google Drive file link<input id="lesson-link" type="url" placeholder="https://drive.google.com/file/d/…" value="${esc(a.link||'')}"></label>
         <small>Give participants Viewer access in Drive. Anyone with the link can share it if you enable public link sharing.</small>
         ${a.link?'<small>Clear the link and save to restore the previous video source.</small>':''}`:''}`
       el('save-title').onclick=run(async()=>{
         const title=el('lesson-title').value.trim()
         if(!title)return feedback('Enter a video title.','error')
-        await admin('videoTitle',{cohort,game:a.game,title})
+        const description=el('lesson-description').value.trim()
+        await admin('videoTitle',{cohort,game:a.game,title,description})
+        a.description=description
+        el('lesson-description').value=description
         a.title=title
         el('lesson-title').value=title
         const label='Week '+a.week+' · Day '+a.day+' · '+title
         picker.options[picker.selectedIndex].textContent=label
         choices.options[i].textContent=label
-        feedback('Video title saved. The release date and lock are unchanged.','success')
+        feedback('Title and description saved. The release date and lock are unchanged.','success')
       })
       const toggle=panel.querySelector('button[aria-expanded]')
       if(toggle)toggle.onclick=()=>{
@@ -295,6 +299,7 @@ ${a.title} ${when}.
     if(a.resource&&a.day!==5&&el('lesson-link')){
       extra.link=el('lesson-link').value.trim()
       extra.title=el('lesson-title').value.trim()
+      extra.description=el('lesson-description').value.trim()
       if(extra.link&&(!extra.title||!extra.link.startsWith('https://drive.google.com/')))
         return feedback('Enter a title and a Google Drive file link.','error')
     }

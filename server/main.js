@@ -70,6 +70,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
       const item=dates[game]??{enabled:ready&&(day===5||!drive),date:null}
       const open=ready&&item.enabled&&(!item.date||item.date<=today)
       return {game,week,day,title:item.title||title,ready,resource:true,enabled:item.enabled,date:item.date,
+        ...(day!==5?{description:item.description??(item.title&&item.title!==title?'':lesson.videoDescriptions?.[day===1?0:1]??'')}:{}),
         ...(admin&&videoIndex?.issues?.has(game)?{driveIssue:videoIndex.issues.get(game)}:{}),
         open,...(link?{linked:true,...(admin||open?{link}:{})}:{})}
     }))
@@ -281,6 +282,10 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id,true):[]
           return json(data)
         }
+        if(action==='videoTitle'||action==='resource'){
+          if(body.description!==undefined)
+            check(typeof body.description==='string'&&body.description.length<=300&&/^resource-[1-6]-[13]$/.test(body.game))
+        }
         if(action==='videoTitle'){
           check(uuid(body.cohort)&&typeof body.game==='string'&&/^resource-[1-6]-[13]$/.test(body.game))
           check(typeof body.title==='string'&&body.title.trim()&&body.title.length<=120)
@@ -289,6 +294,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
             const dates=await db.resources(body.cohort)
             const current=dates[body.game]??{enabled:!drive&&body.game==='resource-1-1',date:null}
             dates[body.game]={...current,title:body.title.trim()}
+            if(body.description!==undefined)dates[body.game].description=body.description.trim()
             await db.resources(body.cohort,dates)
             reads.delete(body.cohort)
             return json({ok:true})
@@ -314,6 +320,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
               }
             }
             dates[body.game]=entry
+            if(body.description!==undefined)dates[body.game].description=body.description.trim()
             await db.resources(body.cohort,dates)
             reads.delete(body.cohort)
             return json({ok:true})

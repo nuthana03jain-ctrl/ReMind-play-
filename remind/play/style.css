@@ -631,3 +631,5 @@ body:has(.access){background:radial-gradient(ellipse at 12% 12%,#f9dfe1,transpar
 .lesson-preview .actions{margin-top:16px;flex-wrap:wrap}
 #video-check label{display:grid;gap:6px;margin:12px 0}
 #video-check input{width:100%;min-width:0}
+#lesson-description{width:100%;min-width:0;font:inherit;color:var(--ink);background:white;border:1px solid #866976;border-radius:12px;padding:12px;resize:vertical}
+.video-description{white-space:pre-line;overflow-wrap:anywhere}

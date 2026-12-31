@@ -74,9 +74,16 @@ test('participant access, scoring, concurrency, release and privacy',async t=>{
  const edit={cohort,game:slot.game,title:'Recall & focus <Part 1>'}
  await call('admin/videoTitle',edit,cookie,401)
  await call('admin/videoTitle',{...edit,title:' '},admin,400)
+ await call('admin/videoTitle',{...edit,description:'x'.repeat(301)},admin,400)
+ const description='Nutrition & recovery <Part 1>'
+ await manage('videoTitle',{...edit,description})
+ assert.equal(lookup(await manage('report')).description,description)
  await manage('videoTitle',edit)
  const renamed=lookup((await call('me',{},cookie)).data)
  assert.equal(renamed.title,edit.title)
+ assert.equal(renamed.description,description)
+ await manage('videoTitle',{...edit,description:''})
+ assert.equal(lookup(await manage('report')).description,'')
  assert.equal(renamed.enabled,false)
  assert.equal(renamed.date,'2099-01-01')
  const game='number-rush'

@@ -290,6 +290,12 @@ function lessonSource(i){
 function videoSlot(i){
   return online&&profile.resources?.find(a=>a.week===week&&a.day===1+i*2)
 }
+function videoDescription(i){
+  const text=videoSlot(i)?.description??lessons[week-1].videoDescriptions?.[i]
+  if(!text)return ''
+  const safe=text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  return `<p class="video-description">${safe}</p>`
+}
 function videoTitle(i){
   const slot=videoSlot(i)
   if(slot?.title)return slot.title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -322,7 +328,7 @@ function videoCard(i){
     :watched?button('<span aria-hidden="true">↻</span> Watch again','watch:'+i,'activity-action rewatch',`aria-label="Watch again — ${title}"`)
     :activityAction('video',title,'watch:'+i,/\.mp4(?:$|[?#])/i.test(video)?null:video))
   return `<div class="day video-day"><article class="${featured?'featured-video':''}">
-    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${videoSlot(i)?.linked?'':featured?'<p>Ever walked into a room and forgotten why?<br>Explore why everyday details slip your mind.</p>':week===1&&i===1?'<p>Explore simple ways to remember names, everyday tasks and the things you need.</p>':''}</div>
+    <div><div class="activity-kind">${lessons[week-1].videoTitles?.[i]?'Video '+(i+1):''}${video&&!unavailable&&!watched?'<span class="new-video">New</span>':''}</div><h3>${title}</h3>${videoDescription(i)}</div>
     ${action}</article></div>`
 }
 const reflectionPositions=new Map()
@@ -376,7 +382,7 @@ function watch(i){
   ]
   show(`<section class="panel lesson"><div class="eyebrow">Week ${week} · Video ${i+1}</div><h1>${videoTitle(i)}</h1>
     <div class="lesson-preview">
-      ${first?'<p>Ever walked into a room and forgotten why? Explore how a change of surroundings can interrupt a thought.</p>':''}
+      ${videoDescription(i)}
       <video controls playsinline preload="metadata" aria-label="${videoTitle(i)}"></video>
     </div>
     <div class="reflection" hidden><div class="save-result" role="status"></div>
