@@ -232,11 +232,24 @@ ${a.title} ${when}.
         ${a.ready?'<button type="button" aria-expanded="false">Preview video</button>':''}</div>
         ${connected&&!a.ready?`<small>${esc(a.driveIssue||'Check the video in the connected folder.')}</small>`:''}
         <div class="preview-player"></div>
-        ${data.driveStatus==='unconfigured'?`<label>Video title<input id="lesson-title" maxlength="120" value="${esc(a.title)}"></label>
-        <label>Google Drive file link<input id="lesson-link" type="url" placeholder="https://drive.google.com/file/d/…" value="${esc(a.link||'')}"></label>
+        <label>Video title<input id="lesson-title" maxlength="120" value="${esc(a.title)}"></label>
+        <small>Participants see this title on the weekly page and in the player. Keep the filename in Drive unchanged.</small>
+        <button type="button" id="save-title">Save title</button>
+        ${data.driveStatus==='unconfigured'?`<label>Google Drive file link<input id="lesson-link" type="url" placeholder="https://drive.google.com/file/d/…" value="${esc(a.link||'')}"></label>
         <small>Give participants Viewer access in Drive. Anyone with the link can share it if you enable public link sharing.</small>
         ${a.link?'<small>Clear the link and save to restore the previous video source.</small>':''}`:''}`
-      const toggle=panel.querySelector('button')
+      el('save-title').onclick=run(async()=>{
+        const title=el('lesson-title').value.trim()
+        if(!title)return feedback('Enter a video title.','error')
+        await admin('videoTitle',{cohort,game:a.game,title})
+        a.title=title
+        el('lesson-title').value=title
+        const label='Week '+a.week+' · Day '+a.day+' · '+title
+        picker.options[picker.selectedIndex].textContent=label
+        choices.options[i].textContent=label
+        feedback('Video title saved. The release date and lock are unchanged.','success')
+      })
+      const toggle=panel.querySelector('button[aria-expanded]')
       if(toggle)toggle.onclick=()=>{
         const player=panel.querySelector('.preview-player')
         const show=!player.childElementCount
@@ -267,7 +280,7 @@ ${a.title} ${when}.
     el('schedule').innerHTML=`<form data-index="${i}" data-id="${a.game}">
       <div><small>${label}</small></div>
       <input type="date" aria-label="Opening date for ${esc(a.title)}" name="release" value="${a.date||''}">
-      <button value="save">${a.resource&&a.day!==5?"Save video and date":"Save date"}</button>
+      <button value="save">${a.resource&&a.day!==5&&data.driveStatus==="unconfigured"?"Save video and date":"Save date"}</button>
       <button class="primary" value="${open||upcoming||a.resource&&a.enabled?'lock':'unlock'}">${open||upcoming||a.resource&&a.enabled?'Lock':'Unlock now'}</button>
     </form>`
   }

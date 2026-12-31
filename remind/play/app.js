@@ -292,7 +292,7 @@ function videoSlot(i){
 }
 function videoTitle(i){
   const slot=videoSlot(i)
-  if(slot?.linked)return slot.title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+  if(slot?.title)return slot.title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
   return lessons[week-1].videoTitles?.[i]??'Video '+(i+1)
 }
 function resourceLabel(day){
@@ -391,7 +391,7 @@ function watch(i){
     video=warmLesson
     warmLesson=null
     video.controls=true
-    video.setAttribute('aria-label',videoTitle(i))
+    video.setAttribute('aria-label',videoSlot(i)?.title||videoTitle(i))
   }
   const reflection=app.querySelector('.reflection')
   const status=app.querySelector('.lesson > p[role=status]')

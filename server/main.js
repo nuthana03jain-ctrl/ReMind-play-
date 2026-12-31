@@ -69,7 +69,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
       const ready=!!link||day===5||(drive?!!videoIndex?.has(game):week===1&&day===1)
       const item=dates[game]??{enabled:ready&&(day===5||!drive),date:null}
       const open=ready&&item.enabled&&(!item.date||item.date<=today)
-      return {game,week,day,title:link?item.title:title,ready,resource:true,enabled:item.enabled,date:item.date,
+      return {game,week,day,title:item.title||title,ready,resource:true,enabled:item.enabled,date:item.date,
         ...(admin&&videoIndex?.issues?.has(game)?{driveIssue:videoIndex.issues.get(game)}:{}),
         open,...(link?{linked:true,...(admin||open?{link}:{})}:{})}
     }))
@@ -281,6 +281,19 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
           data.resources=data.cohorts.length?await resources(data.cohorts[0].id,true):[]
           return json(data)
         }
+        if(action==='videoTitle'){
+          check(uuid(body.cohort)&&typeof body.game==='string'&&/^resource-[1-6]-[13]$/.test(body.game))
+          check(typeof body.title==='string'&&body.title.trim()&&body.title.length<=120)
+          check((await report()).cohorts[0]?.id===body.cohort,403)
+          return await serialAccess(body.cohort,async()=>{
+            const dates=await db.resources(body.cohort)
+            const current=dates[body.game]??{enabled:!drive&&body.game==='resource-1-1',date:null}
+            dates[body.game]={...current,title:body.title.trim()}
+            await db.resources(body.cohort,dates)
+            reads.delete(body.cohort)
+            return json({ok:true})
+          })
+        }
         if(action==='resource'){
           check(uuid(body.cohort)&&typeof body.enabled==='boolean'&&/^resource-[1-6]-[135]$/.test(body.game))
           check((await report()).cohorts[0]?.id===body.cohort,403)
@@ -293,7 +306,7 @@ export function makeServer(db,origin,drive=driveLibrary(process.env)){
               check(!body.game.endsWith('-5'))
               if(body.link===''){
                 delete entry.link
-                delete entry.title
+                if(typeof body.title==='string'&&body.title.trim()&&body.title.length<=120)entry.title=body.title.trim()
               }else{
                 entry.link=drivePreview(body.link)
                 check(entry.link&&typeof body.title==='string'&&body.title.trim()&&body.title.length<=120)
